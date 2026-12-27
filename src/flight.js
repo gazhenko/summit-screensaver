@@ -8,16 +8,11 @@ const flight = (() => {
   const shore = z => 26 * Math.sin(2 * phase * z) + 12 * Math.sin(4 * phase * z + .6)
   const route = z => shore(z) + 6 * Math.sin(5 * phase * z + .1)
 
-  // Four 8 cm steps per tick preserve the original 3.2 m/s route speed.
-  // Use elapsed time so missed frames never slow the trip or add drift.
-  const time = seconds => Math.floor(seconds * 10) / 10
-  function camera(seconds) {
-    const t = time(seconds)
-    const z = snap(t * 3.2, .08)
-    const center = route(z)
-    const x = snap(center, .08)
-    const yaw = snap(Math.atan2(route(z + 84) - center, 100) + .055 * Math.sin(t * .098), 1 / 256)
-    const y = snap(14.5 + 4.2 * Math.sin(.089 * t - .25) - 1.9 * Math.cos(.17 * t), .08)
+  function camera(t) {
+    const z = t * 3.2
+    const x = route(z)
+    const yaw = Math.atan2(route(z + 84) - x, 100) + .055 * Math.sin(t * .098)
+    const y = 14.5 + 4.2 * Math.sin(.089 * t - .25) - 1.9 * Math.cos(.17 * t)
     return { x, y, z, sin: Math.sin(yaw), cos: Math.cos(yaw) }
   }
 
@@ -145,23 +140,15 @@ const flight = (() => {
     })
   }
 
-  // Use an integer number of physical pixels per square. If the display
-  // doesn't divide evenly, crop the last cell instead of stretching the grid.
-  function grid(w, h, displayWidth) {
-    const scale = displayWidth / w
-    const displayHeight = Math.round(h * scale)
-    const pitch = Math.max(1, Math.round(3.2 * scale), Math.ceil(displayWidth / 800), Math.ceil(displayHeight / 540))
-    const unit = pitch / scale
-    return { pitch, unit, cols: Math.ceil(displayWidth / pitch), rows: Math.ceil(displayHeight / pitch) }
-  }
-
-  function surface({ cols, rows, unit, pitch }) {
+  function surface(w, h) {
+    // Keep a consistent pixel scale and cap total work on ultra-wide displays.
+    const scale = Math.min(1 / 2.35, 920 / w, 600 / h)
+    const cols = Math.ceil(w * scale), rows = Math.ceil(h * scale)
     const canvas = layer(cols, rows, () => {})
-    const stage = layer(cols, rows, () => {})
     const ctx = canvas.getContext('2d')
     const raster = ctx.createImageData(cols, rows)
     const size = cols * rows
-    return { canvas, stage, sky: {}, ctx, cols, rows, unit, pitch, raster, pixels: new Uint32Array(raster.data.buffer),
+    return { canvas, ctx, cols, rows, raster, pixels: new Uint32Array(raster.data.buffer),
       depth: new Float32Array(size), mirror: new Uint32Array(size), mirrorDepth: new Float32Array(size) }
   }
 
@@ -356,86 +343,75 @@ const flight = (() => {
     }
   }
 
-  function compose(w, h, seconds, unit = 3) {
-    const t = time(seconds)
+  function compose(w, h, t) {
     const scene = scenery(w, h, t)
-    scene.grid = unit
-    const { portrait, daylight, side, dusk } = scene
-    const horizon = snap(h * (portrait ? .65 : .567) + Math.sin(t * .13) * 13, unit)
-    const radius = snap(portrait ? 96 : 102, unit)
-    const sunX = snap(w * .5 + side * Math.min(.214 * w, 375) * smooth(dusk / 1.4) + 23 * Math.sin(t * .144), unit)
-    const sunY = snap(horizon + radius - (radius + (portrait ? 132 : 204)) * daylight + 8 * Math.sin(t * .2), unit)
-    const view = { ...scene, horizon, radius, sunX, sunY }
+    const { portrait } = scene
+    const level = h * (portrait ? .65 : .567)
+    const horizon = level + Math.sin(t * .13) * 13
+    const view = { ...scene, horizon, ...sunPosition(w, level, portrait ? 96 : 102, portrait ? 132 : 204, t) }
     const layout = taskLayout(w, h, t, scene)
     if (!view.portrait) {
-      layout.zoom = .93
+      const originalZoom = layout.zoom
+      layout.zoom = Math.min(originalZoom, .93)
       layout.top = 27 + (layout.top - 33) * .6
-      if (view.side === -1) layout.x += layout.width * (1 - layout.zoom)
+      if (view.side === -1) layout.x += layout.width * (originalZoom - layout.zoom)
     }
-    layout.x = snap(layout.x, unit)
-    layout.top = snap(layout.top, unit)
     return { scene, view, layout }
   }
 
-  function draw({ c, w, h, t: seconds, cache, data }) {
-    const t = time(seconds)
-    const frame = cache.frame ??= surface(grid(w, h, c.canvas.width))
-    const { unit, cols, rows, stage } = frame
-    const { scene, view, layout } = compose(w, h, t, unit)
+  function draw({ c: output, w, h, t, cache, data }) {
+    const { scene, view, layout } = compose(w, h, t)
     const eye = camera(t)
     const world = cache.world ??= { ...valley(), pines: conifers(), lut: colors(), blocks: cabinModel() }
-    const horizon = Math.round(view.horizon / unit)
-    const focal = Math.min(rows * .9, cols * .82)
-    const sun = Math.round(view.sunX / unit)
+    const frame = cache.frame ??= surface(w, h)
+    const horizon = frame.rows * view.horizon / h
+    const focal = Math.min(frame.rows * .9, frame.cols * .82)
+    const sun = view.sunX / w * frame.cols
 
-    // Composite every landscape layer on the same pixel lattice, including
-    // the sky and reflected ridges. Enlarge only the finished scene.
-    const g = stage.getContext('2d')
-    g.imageSmoothingEnabled = false
-    g.save()
-    g.scale(1 / unit, 1 / unit)
-    sky(g, cols * unit, rows * unit, t, frame.sky, view, layout)
-    sunset(g, cols * unit, t, view, layout)
-    g.restore()
+    // Cap landscape compositing cost on large displays. Use continuous
+    // coordinates throughout and paint labels at the panel's native scale.
+    const stage = cache.stage ??= layer(frame.cols, frame.rows, () => {})
+    const c = stage.getContext('2d')
+    c.save()
+    c.scale(frame.cols / w, frame.rows / h)
+    sky(c, w, h, t, cache, view, layout)
+    sunset(c, w, t, view, layout)
+    c.imageSmoothingEnabled = false
     const peaks = cache.peaks ??= landscape(w + 880, false)
     const scale = view.portrait ? 1.78 : 2.42
-    const offset = Math.round((-440 - eye.sin * 550 - eye.x * .37) / unit)
-    const span = Math.round((w + 880) / unit)
-    const height = Math.round(peaks.height * scale / unit)
-    const mirrored = Math.round(height * .72)
-    g.drawImage(peaks, offset, horizon - height, span, height)
-    g.save()
-    g.translate(0, horizon)
-    g.scale(1, -1)
-    g.drawImage(peaks, offset, -mirrored, span, mirrored)
-    g.restore()
+    const offset = -440 - eye.sin * 550 - eye.x * .37
+    c.drawImage(peaks, offset, view.horizon - peaks.height * scale + 2, w + 880, peaks.height * scale)
+    c.save()
+    c.translate(0, view.horizon)
+    c.scale(1, -.72)
+    c.drawImage(peaks, offset, -peaks.height * scale, w + 880, peaks.height * scale)
+    c.restore()
     terrain(world, frame, eye, horizon, focal)
     forest(world, frame, eye, horizon, focal)
     lodges(world, frame, eye, horizon, focal)
     water(frame, eye, horizon, focal, t, sun, scene.daylight)
     frame.ctx.putImageData(frame.raster, 0, 0)
-    g.drawImage(frame.canvas, 0, 0)
+    c.drawImage(frame.canvas, 0, 0, w, h)
 
     // Falloff at the edge of the lake keeps the moving graphs legible.
-    const shade = g.createLinearGradient(0, rows * .68, 0, rows)
+    const shade = c.createLinearGradient(0, h * .68, 0, h)
     shade.addColorStop(0, '#090d2000')
     shade.addColorStop(.57, '#090d20ce')
     shade.addColorStop(1, '#080b1bf7')
-    g.fillStyle = shade
-    g.fillRect(0, 0, cols, rows)
-    g.save()
-    g.translate(Math.round((layout.x + layout.width * layout.zoom / 2) / unit),
-      Math.round((layout.top + 188 * layout.zoom) / unit))
-    g.globalAlpha = smooth(scene.dusk / 1.4)
-    g.scale(layout.width / (525 * unit), .65 / unit)
-    halo(g, 0, 0, 470, '#090a20ea')
-    g.restore()
-
-    c.imageSmoothingEnabled = false
-    c.drawImage(stage, 0, 0, cols * unit, rows * unit)
-    tasks(c, t, scene, data, layout)
-    charts(c, w, h, t, cache, scene, data)
+    c.fillStyle = shade
+    c.fillRect(0, h * .68, w, h)
+    c.save()
+    c.translate(layout.x + layout.width * layout.zoom / 2, layout.top + 188 * layout.zoom)
+    c.globalAlpha = smooth(scene.handoff / 1.4)
+    c.scale(layout.width / 525, .65)
+    halo(c, 0, 0, 470, '#090a20ea')
+    c.restore()
+    c.restore()
+    output.imageSmoothingEnabled = false
+    output.drawImage(stage, 0, 0, w, h)
+    tasks(output, t, scene, data, layout)
+    charts(output, w, h, t, data)
   }
 
-  return { draw, camera, compose, grid, time }
+  return { draw, camera, compose }
 })()

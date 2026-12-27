@@ -16,7 +16,7 @@ Summit ignores conversation bodies and tool output. The installed player loads i
 
 ## System readings
 
-Each desktop samples about once per second while visible. The lines share a 0–100% scale. Each star shows the latest reading for one sensor. The stars drift separately so their labels stay apart. Read the history leftward from each star, continuing at the right edge. The same horizontal position on different lines can represent different times.
+Each desktop samples about once per second while visible. The lines share a 0–100% scale. Each percentage updates as soon as its reading arrives. The star and its label glide to the new height over a fraction of a second. The stars drift separately so their labels stay apart. Read the history leftward from each star, continuing at the right edge. The same horizontal position on different lines can represent different times.
 
 The visible time span grows from six seconds to a rolling 30 seconds as readings arrive. Missing readings leave gaps. A dash replaces the percentage when a counter is unavailable or the feed has been silent for more than 2.5 seconds. The first CPU sample may need a second reading to establish a baseline. GPU utilization is different from video memory usage.
 

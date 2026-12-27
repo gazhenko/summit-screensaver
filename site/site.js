@@ -47,9 +47,8 @@
   }
   new ResizeObserver(resize).observe(canvas)
   function frame(time) {
-    const next = seconds + Math.min(.2, Math.max(0, time - last) / 1000)
-    if (mode === 'flight' ? flight.time(next) !== flight.time(seconds) : time - last >= 1000 / 15 - 1) {
-      seconds = next
+    if (time - last >= 1000 / (mode === 'flight' ? 20 : 15) - 1) {
+      seconds += Math.min(.2, Math.max(0, time - last) / 1000)
       last = time
       draw()
     }

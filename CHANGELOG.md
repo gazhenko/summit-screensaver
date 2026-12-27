@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 · 2026-12-27
+
+- Restored Flight’s continuous camera motion at up to 20 frames per second. The valley keeps its pixel art, with lettering and graphs drawn at display resolution.
+- The sun rises and sets once every five minutes in Flight and Classic. Its path stays steady as the camera moves over the water.
+- The full-width CPU, memory and GPU lines now glide between readings. Each percentage updates immediately.
+
 ## 1.2.0 · 2026-12-27
 
 - CPU, memory and GPU now draw three full-width lines along the bottom of Flight and Classic. A small star pulses with each new reading. The percentage and sensor name move together below it.

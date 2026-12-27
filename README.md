@@ -35,7 +35,7 @@ Try [**Flight**](https://gazhenko.dev/summit-screensaver/?scene=flight) for a sl
 
 ## Switch scenes
 
-Flight is the default. The camera moves in ten pixel steps per second past wooded islands, log cabins and their reflections. A trip through the valley takes 5 minutes and 20 seconds. Classic keeps the camera on the ridge. Both scenes keep the tasks and graphs moving.
+Flight is the default. The camera glides past wooded islands, log cabins and their reflections. A trip through the valley takes 5 minutes and 20 seconds. Classic keeps the camera on the ridge. In both scenes the sun rises and sets once every five minutes.
 
 - **Omarchy** · Run `summit-screensaver --scene classic` or `summit-screensaver --scene flight`. Preview either without saving with `--demo --classic` or `--demo --flight`.
 - **macOS** · Click the mountain in the menu bar and choose **Scene → Classic** or **Scene → Flight**.

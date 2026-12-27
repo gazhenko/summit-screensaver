@@ -4,7 +4,6 @@
 const font = '"JetBrainsMono Nerd Font", "JetBrains Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace'
 const tau = Math.PI * 2
 const clamp = (n, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, n))
-const snap = (value, unit) => unit ? Math.round(value / unit) * unit : value
 const pad = value => String(value).padStart(2, '0')
 const percent = n => Number.isFinite(n) ? n + '%' : '—'
 const units = ['CPU', 'MEM', 'GPU']
@@ -69,22 +68,16 @@ function halo(c, x, y, radius, color) {
   c.fillRect(x - radius, y - radius, radius * 2, radius * 2)
 }
 
-function spinner(c, x, y, time, color, radius = 9, grid) {
+function spinner(c, x, y, time, color, radius = 9) {
   c.save()
   c.translate(x, y)
   const alpha = c.globalAlpha
   c.fillStyle = color
-  const tick = Math.floor(time * 8)
-  if (!grid) c.rotate(tick * tau / 8)
+  c.rotate(Math.floor(time * 8) * tau / 8)
   for (let j = 0; j < 8; j++) {
     c.globalAlpha = alpha * (j + 1) / 8
-    if (grid) {
-      const angle = (tick + j) * tau / 8
-      c.fillRect(snap(x + radius * Math.sin(angle), grid) - x, snap(y - radius * Math.cos(angle), grid) - y, grid, grid)
-    } else {
-      c.fillRect(-radius * .17, -radius * 1.22, radius * .34, radius * .58)
-      c.rotate(tau / 8)
-    }
+    c.fillRect(-radius * .17, -radius * 1.22, radius * .34, radius * .58)
+    c.rotate(tau / 8)
   }
   c.restore()
 }

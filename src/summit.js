@@ -68,19 +68,29 @@ function landscape(width, foreground) {
   })
 }
 
-// A low sun slips behind the ridgeline before it changes sides. The lettering
-// disperses into the stars at dusk and gathers again across the lake.
+// One sunrise and one sunset every five minutes. The sun follows the sky,
+// independent of the much faster bobbing of the camera and waterline.
+const daySeconds = 300
+function sunPosition(w, level, radius, rise, t) {
+  const phase = (t + 34) % daySeconds
+  const angle = tau * phase / daySeconds
+  const lift = 1 - ((1 - Math.cos(angle)) / 2) ** 1.5
+  const reach = Math.min(w * .33, w / 2 - radius - 32)
+  const sunX = w / 2 + reach * Math.sin(angle)
+  const sunY = level + radius + 16 - (radius + 16 + rise) * lift
+  const daylight = smooth((lift - .08) / .84)
+  // Let the lettering change banks as the sun crosses the middle.
+  const half = daySeconds / 2
+  const side = phase < half ? 1 : -1
+  const handoff = Math.min(phase % half, half - phase % half)
+  return { sunX, sunY, radius, daylight, side, handoff }
+}
+
 function scenery(w, h, t) {
   const portrait = w / h < 1.15
-  const phase = (t + 3) % 20
-  const side = Math.floor((t + 3) / 20) % 2 === 0 ? 1 : -1
-  const dusk = Math.min(phase, 20 - phase)
-  const daylight = smooth(dusk / 3.2)
-  const horizon = h * (portrait ? .70 : .678) + Math.sin(t * .16) * 13
-  const radius = portrait ? 110 : 122
-  const sunX = w * (.5 + side * (.238 + .022 * Math.sin(t * .33)) * smooth(dusk / 1.4))
-  const sunY = horizon + 90 - (radius + 198) * daylight + Math.cos(t * .24) * 13
-  return { portrait, side, dusk, daylight, horizon, sunX, sunY, radius }
+  const level = h * (portrait ? .70 : .678)
+  const horizon = level + Math.sin(t * .16) * 13
+  return { portrait, horizon, ...sunPosition(w, level, portrait ? 110 : 122, 226, t) }
 }
 
 // Make room in the sky for the moving type without drawing a panel.
@@ -91,7 +101,7 @@ function clearing(layout, x, y, extra = 0) {
 }
 
 function sky(c, w, h, t, cache, scene, layout) {
-  const { horizon, sunX, daylight, portrait, grid } = scene
+  const { horizon, sunX, sunY, daylight, portrait } = scene
   const base = h * (portrait ? .7 : .678)
   backdrop(c, cache, w, h, g => {
     const gradient = g.createLinearGradient(0, base - 560, 0, base)
@@ -108,7 +118,7 @@ function sky(c, w, h, t, cache, scene, layout) {
     halo(g, radius, radius - 70, 225, '#ff94446b')
   })
   c.globalAlpha = .15 + .85 * daylight
-  c.drawImage(cache.glow, snap(sunX - radius, grid), snap(horizon - 155 - radius, grid))
+  c.drawImage(cache.glow, sunX - radius, Math.min(sunY + 46, horizon) - radius)
   c.globalAlpha = .34 * (1 - daylight)
   c.fillStyle = '#090e29'
   c.fillRect(0, 0, w, horizon)
@@ -116,16 +126,14 @@ function sky(c, w, h, t, cache, scene, layout) {
   const rand = randomSeed(77)
   for (let i = 0; i < w * base / 1800; i++) {
     const bright = rand()
-    const sx = snap((rand() * w + t * (.9 + bright)) % w, grid)
-    const sy = snap(rand() * (base - 110), grid)
+    const sx = (rand() * w + t * (.9 + bright)) % w
+    const sy = rand() * (base - 110)
     c.globalAlpha = clearing(layout, sx, sy) * (.23 + bright * .77) * (.64 + Math.cos(t * (.5 + bright) + i) * .31)
     c.fillStyle = bright > .89 ? '#ffe0b5' : '#e3c5ff'
-    const dot = grid || 2
-    c.fillRect(sx, sy, dot, dot)
+    c.fillRect(sx, sy, 2, 2)
     if (bright > .965) {
-      const arm = grid || 3
-      c.fillRect(sx - arm, sy, arm * 2 + dot, dot)
-      c.fillRect(sx, sy - arm, dot, arm * 2 + dot)
+      c.fillRect(sx - 3, sy, 8, 2)
+      c.fillRect(sx, sy - 3, 2, 8)
     }
   }
   for (let i = 0; i < 3; i++) {
@@ -135,27 +143,23 @@ function sky(c, w, h, t, cache, scene, layout) {
     c.globalAlpha = clearing(layout, px, py, 72) * .85 * Math.sin(f / .23 * Math.PI)
     for (let j = 0; j < 24; j++) {
       c.fillStyle = j < 2 ? '#fff1cc' : j < 9 ? '#ffadbf' : '#dd95bd77'
-      const step = grid || 3
-      c.fillRect(snap(px + j * step, grid), snap(py - j * step / 2, grid), step, (grid || 2) * (j < 2 ? 2 : 1))
+      c.fillRect(px + j * 3, py - j * 1.5, 3, j < 2 ? 4 : 2)
     }
   }
   c.globalAlpha = 1
 }
 
-function sunset(c, w, t, { sunX, sunY, radius, horizon, grid }, layout) {
+function sunset(c, w, t, { sunX, sunY, radius, horizon }, layout) {
   const disc = c.createLinearGradient(0, sunY - radius, 0, sunY + radius)
   disc.addColorStop(0, '#ffedac')
   disc.addColorStop(.45, '#ffb179')
   disc.addColorStop(.8, '#ff796d')
   disc.addColorStop(1, '#fe5272')
   c.fillStyle = disc
-  const step = grid || 2
-  const rows = Math.round(radius / step)
-  for (let row = -rows; row < rows; row++) {
-    const j = row * step
+  for (let j = -radius; j < radius && sunY + j < horizon; j += 2) {
     if (j > -40 && (j + 40) % 20 < 2 + (j + 40) * .066) continue
-    const dx = Math.round(Math.sqrt(rows ** 2 - row ** 2)) * step
-    c.fillRect(sunX - dx, sunY + j, dx * 2, grid || 2.4)
+    const dx = Math.round(Math.sqrt(radius ** 2 - j ** 2) / 2) * 2
+    c.fillRect(sunX - dx, sunY + j, dx * 2, 2.4)
   }
   const rand = randomSeed(932)
   for (let i = 0; i < w / 32; i++) {
@@ -163,8 +167,7 @@ function sunset(c, w, t, { sunX, sunY, radius, horizon, grid }, layout) {
     const y = horizon - 125 - Math.floor(rand() * 79) * 3
     c.globalAlpha = clearing(layout, x, y, 110)
     c.fillStyle = i % 2 ? '#f9979c42' : '#ffca9340'
-    const width = rand() * 106 + 10, thick = Math.floor(rand() * 2)
-    c.fillRect(snap(x, grid), snap(y, grid), snap(width, grid), grid ? grid * (1 + thick) : 2 + thick * 3)
+    c.fillRect(x, y, rand() * 106 + 10, 2 + Math.floor(rand() * 2) * 3)
   }
   c.globalAlpha = 1
 }
@@ -203,7 +206,7 @@ const wordmark = [
 ]
 const amber = ['#fff0b4', '#ffe2a3', '#ffd297', '#ffc38d', '#ffb188', '#ff9f82', '#ff907f', '#fc797f']
 
-function logoType(c, x, y, step, t, dusk, grid) {
+function logoType(c, x, y, step, t, handoff) {
   const rand = randomSeed(678)
   const sweep = (t * 13) % 82 - 12
   let offset = 0
@@ -214,13 +217,13 @@ function logoType(c, x, y, step, t, dusk, grid) {
       for (let m = 0; m < columns; m++) {
         if (!(mask & (1 << (columns - 1 - m)))) continue
         const distance = Math.abs(sweep - offset - m - j * .46)
-        const wind = 1 - smooth((dusk - rand() * .57) / .75)
+        const wind = 1 - smooth((handoff - rand() * .57) / .75)
         const px = x + (offset + m) * step + (rand() - .5) * 150 * wind
         const py = y + j * step + lift - rand() * 106 * wind
-        const size = grid ? Math.max(grid, snap(step * (1 - .75 * wind), grid)) : step * (1 - .75 * wind) - .42
+        const size = step * (1 - .75 * wind) - .42
         c.globalAlpha = 1 - wind
         c.fillStyle = distance < .95 ? '#fff9e1' : amber[Math.max(0, j - (distance < 3 ? 2 : 0))]
-        c.fillRect(snap(px, grid), snap(py, grid), size, size)
+        c.fillRect(px, py, size, size)
       }
     }
     offset += columns + 1
@@ -229,12 +232,16 @@ function logoType(c, x, y, step, t, dusk, grid) {
 }
 
 function taskLayout(w, h, t, scene) {
-  const { side, portrait, horizon, radius } = scene
-  const zoom = portrait ? Math.min(w / 700, h / 980, 1.27) : 1
+  const { side, portrait, horizon, radius, sunX, daylight } = scene
+  let zoom = portrait ? Math.min(w / 700, h / 980, 1.27) : 1
   const width = portrait ? 596 : Math.min(w * .458, 821)
   const pad = portrait ? (w - width * zoom) * .5 : w * .079
   const sweep = Math.sin(.254 * t + .42) * (portrait ? pad * .52 : w * .031)
-  const x = (side === 1 ? pad : w - pad - width * zoom) + sweep
+  // Give the sun room at noon, when it passes between the two text positions.
+  const edge = !portrait && daylight > .5 ? Math.max(sunX, w - sunX) - radius - 26 : w
+  zoom = Math.min(zoom, (edge - w * .045) / width)
+  const x = side === 1 ? Math.min(pad + sweep, edge - width * zoom)
+    : Math.max(w - pad - width * zoom + sweep, w - edge)
   // Keep the lowest line above the sun in portrait, or above the highest
   // peak on the occupied side of the landscape.
   const minY = portrait ? 36 + (h - 1020) * .17 : 36 + (h - 810) * .22
@@ -247,214 +254,172 @@ function taskLayout(w, h, t, scene) {
 
 function tasks(c, t, scene, data, layout) {
   const { x, top, zoom, width } = layout
-  const grid = scene.grid && scene.grid / zoom
   const { rows, page, total, progress, alpha } = pageOf(data, 2, t + 3, 10)
-  const reveal = smooth((scene.dusk - .06) / .65)
+  const reveal = smooth((scene.handoff - .06) / .65)
   c.save()
   c.translate(x, top)
   c.scale(zoom, zoom)
-  // Leave room for the counter even when a letter spans only a few cells.
-  const step = grid ? Math.max(grid, snap(6.8, grid)) : 6.8
-  logoType(c, 0, 0, step, t, scene.dusk, grid)
+  logoType(c, 0, 0, 6.8, t, scene.handoff)
   c.globalAlpha = reveal
-  const countX = grid ? snap(49 * step + 24, grid) : 367
-  const countY = grid ? 4 * step : 28
-  const label = countLabel(data).toUpperCase()
-  const countSize = grid ? clamp((width - countX) / (label.length * .62), 14, 20) : 20
-  text(c, label, countX, countY, countSize, '#ffd592', 'left', 700)
+  text(c, countLabel(data).toUpperCase(), 367, 28, 20, '#ffd592', 'left', 700)
   if (total > 1) {
     const count = Math.min(total, 10)
-    const gap = grid ? Math.min(18, (width - countX) / count) : 18
-    const bar = snap(gap - 4, grid)
     for (let i = 0; i < count; i++) {
       c.fillStyle = '#715c80'
-      const mark = countX + snap(i * gap, grid), y = countY + snap(18, grid)
-      c.fillRect(mark, y, bar, grid || 3)
+      c.fillRect(367 + i * 18, 46, 14, 3)
       if (i !== page % count) continue
       c.fillStyle = '#ffc18c'
-      c.fillRect(mark, y, Math.max(grid || 2, snap(progress * bar, grid)), grid || 3)
+      c.fillRect(367 + i * 18, 46, Math.max(2, progress * 14), 3)
     }
   }
   c.globalAlpha = alpha * reveal
   rows.forEach((a, j) => {
-    const y = snap(122 + j * 99 + Math.sin(t * .85 + j * 1.8) * 3, grid)
-    const indent = snap(36, grid)
-    const available = width - indent
-    spinner(c, 10, y - 1, t + j * .35, j ? '#d7aeef' : '#ffb581', 10, grid)
+    const y = 122 + j * 99 + Math.sin(t * .85 + j * 1.8) * 3
+    const available = width - 36
+    spinner(c, 10, y - 1, t + j * .35, j ? '#d7aeef' : '#ffb581', 10)
     const size = clamp(available / (a.title.length * .61), 23, 28)
-    text(c, a.title, indent, y, size, '#fff1e3', 'left', 700, available)
+    text(c, a.title, 36, y, size, '#fff1e3', 'left', 700, available)
     const activity = a.action + ' · ' + elapsed(a, data.now)
     c.font = '400 19px ' + font
     const leftWidth = Math.min(available - c.measureText(activity).width - 31, c.measureText(identity(a)).width)
-    const actionX = indent + snap(leftWidth + 30, grid)
-    const detailY = y + snap(38, grid)
-    text(c, identity(a), indent, detailY, 19, '#e1c5eb', 'left', 400, leftWidth)
-    text(c, activity, actionX, detailY, 19, '#ffce9d', 'left', 400, width - actionX + 1)
+    text(c, identity(a), 36, y + 38, 19, '#e1c5eb', 'left', 400, leftWidth)
+    text(c, activity, 36 + leftWidth + 30, y + 38, 19, '#ffce9d', 'left', 400, available - leftWidth - 29)
   })
   c.restore()
 }
 
 const metricColors = ['#ffc17a', '#ff819f', '#b39bff']
-const metricRGB = metricColors.map(color => color.slice(1).match(/../g).map(hex => parseInt(hex, 16)))
 const readingTimeout = 2.5
 
-// Each live reading has its own stretch of shoreline. The three traces
-// share a height scale and wrap at the edges behind their moving tips.
-function chartLayout(w, h, t, grid) {
-  // Ignore rounding error when the panel is an exact multiple of the grid.
-  const cols = Math.ceil(w / grid - 1e-9)
-  const rows = Math.round(Math.min(210, h * .155) / grid)
+function chartLayout(w, h, t) {
   const size = w < 1000 ? 1.14 : 1
-  const percentageY = snap(33 * size, grid)
-  const nameY = percentageY + snap(23 * size, grid)
+  const percentageY = 33 * size, nameY = 56 * size
   const margin = clamp(h * .082, nameY + 32, 116)
-  const base = snap(h - margin + 9 * Math.sin(t * .32), grid)
+  const base = h - margin + 9 * Math.sin(t * .32)
   const heads = units.map((_, i) => {
     const drift = .061 * Math.sin(t * (.24 + .025 * i) + i * 3.07 - .61)
-    return Math.round(cols * ((i + .5) / units.length + drift))
+    return w * ((i + .5) / units.length + drift)
   })
-  return { grid, cols, rows, base, heads, size, percentageY, nameY, length: cols - Math.ceil(16 / grid) }
+  return { heads, base, size, percentageY, nameY, height: Math.min(210, h * .155), length: w - 16 }
 }
 
-function traceRow(value, rows) {
-  return Math.round(rows * clamp(value / 100))
-}
+// Keep the exact sensor samples. Ease only the leading point and its label
+// during the first fraction of a second after a new reading arrives.
+function traceSeries(data, i, t, layout) {
+  const history = data.history || []
+  const latest = history.at(-1)
+  const age = latest ? Math.max(0, t - latest.time) : 0
+  const value = age > readingTimeout ? null : data.metrics[i]
+  const level = n => layout.base - layout.height * clamp(n / 100)
+  let y = Number.isFinite(value) ? level(value) : layout.base
+  const previous = history.at(-2)
+  if (Number.isFinite(value) && Number.isFinite(previous?.metrics[i]) &&
+      latest.time - previous.time <= readingTimeout && age < .32) {
+    y += (level(previous.metrics[i]) - y) * (1 - smooth(age / .32))
+  }
 
-// Work in unwrapped columns, oldest to newest. Only join consecutive
-// measurements. A gap stays empty even when it straddles the screen edge.
-function traceColumns(line, history, i, t, rows) {
-  const { length } = line
-  line.fill(-1)
-  if (!history.length) return
-  // Expand the visible interval as real readings arrive. No synthetic lead-in.
-  const seconds = clamp(t - history[0].time, 6, traceSeconds)
+  // Negative x is time before this sensor's star. A missing reading or
+  // prolonged silence starts a separate path, even across the screen edge.
+  const seconds = history.length ? clamp(t - history[0].time, 6, traceSeconds) : 6
+  const points = []
   let last
   for (const reading of history) {
-    const value = reading.metrics[i]
-    if (!Number.isFinite(value)) {
+    const n = reading.metrics[i]
+    if (!Number.isFinite(n) || t - reading.time > seconds + readingTimeout) {
       last = null
       continue
     }
-    const x = length - 1 - Math.max(0, Math.round((t - reading.time) / seconds * (length - 1)))
-    const y = traceRow(value, rows)
-    if (last && reading.time - last.time <= readingTimeout) {
-      for (let k = Math.max(0, last.x + 1); k < x; k++) {
-        line[k] = Math.round(last.y + (y - last.y) * (k - last.x) / (x - last.x))
-      }
-    }
-    if (x >= 0) line[x] = y
-    last = { x, y, time: reading.time }
+    const x = -Math.max(0, t - reading.time) * layout.length / seconds
+    const move = !last || reading.time - last.time > readingTimeout
+    points.push({ x, y: reading === latest && Number.isFinite(value) ? y : level(n), move })
+    last = reading
   }
-  if (last && t - last.time <= readingTimeout) line.fill(last.y, Math.max(0, last.x))
+  if (last && Number.isFinite(value)) points.push({ x: 0, y, move: false })
+  return { points, y, value, age, x: layout.heads[i], ink: metricColors[i] }
 }
 
-// Keep one low-resolution strip and three column buffers per viewport.
-function traceSurface({ cols, rows, length }) {
-  const canvas = layer(cols, rows + 12, () => {})
-  const ctx = canvas.getContext('2d')
-  const image = ctx.createImageData(canvas.width, canvas.height)
-  const lines = units.map(() => new Int16Array(length))
-  return { canvas, ctx, image, lines }
-}
-
-function drawTraces(c, { grid, heads, cols, rows, base, length }, surface, t) {
-  const { canvas, ctx, image, lines } = surface
-  const pixels = image.data
-  pixels.fill(0)
-  for (let col = 0; col < cols; col++) {
-    // Alternate the top colour along a shared path. Flat sections at the
-    // same height can then carry all three readings without shifting them.
-    const phase = Math.floor((col * grid + t * 36) / 22)
-    for (let n = 0; n < lines.length; n++) {
-      const i = (phase + n) % lines.length
-      // Count back from the live point, wrapping once at the left edge.
-      const k = length - 1 - (heads[i] - col + cols) % cols
-      if (k < 0 || lines[i][k] < 0) continue
-      const row = lines[i][k]
-      const previous = !k || lines[i][k - 1] < 0 ? row : lines[i][k - 1]
-      const top = rows - Math.max(row, previous)
-      const bottom = rows - Math.min(row, previous)
-      const strength = (.45 + .55 * k / length) * smooth(k * 20 / length)
-      const rgb = metricRGB[i]
-      // A faint, broken reflection falls away below each step.
-      const reflection = 8 + k % 4
-      for (let y = top; y <= bottom + reflection; y++) {
-        const dy = y - bottom
-        const opacity = strength * (dy <= 0 ? 1 : dy === 1 ? .24 : dy <= 3 ? .11 : .045)
-        const p = 4 * (y * cols + col)
-        // Blend crossings in this small buffer before enlarging the strip.
-        const under = pixels[p + 3] / 255 * (1 - opacity)
-        const alpha = opacity + under
-        if (!alpha) continue
-        for (let j = 0; j < 3; j++) pixels[p + j] = (rgb[j] * opacity + pixels[p + j] * under) / alpha
-        pixels[p + 3] = alpha * 255
-      }
-    }
-  }
-  ctx.putImageData(image, 0, 0)
-  c.imageSmoothingEnabled = false
-  c.drawImage(canvas, 0, base - rows * grid, cols * grid, canvas.height * grid)
-}
-
-// A pixel star marks the actual reading. Its extra rays recede between arrivals.
-function beacon(c, ink, grid, age) {
-  const p = Math.max(grid, snap(3.2, grid))
-  const flare = 1 - smooth(age * 1.45)
-  c.fillStyle = '#100d25'
-  c.fillRect(-2 * p, -2 * p, 5 * p, p * 5)
-  c.fillStyle = ink
-  c.globalAlpha = .13 + .21 * flare
-  c.fillRect(-2 * p, -2 * p, 5 * p, p * 5)
-  c.fillRect(-p, -3 * p, 3 * p, p * 7)
-  c.fillRect(-3 * p, -p, 7 * p, p * 3)
-  if (flare) {
-    const distance = (4 + Math.floor(age * 6)) * p
-    c.globalAlpha = flare
-    c.fillRect(0, -distance, p, p)
-    c.fillRect(distance, 0, p, p)
-  }
-  c.globalAlpha = 1
-  c.fillRect(-p, -p, 3 * p, 3 * p)
-  c.fillRect(-2 * p, 0, 5 * p, p)
-  c.fillRect(0, -2 * p, p, 5 * p)
-  c.fillStyle = '#fffae0'
-  c.fillRect(0, 0, p, p)
-}
-
-function chartLabel(c, { heads, grid, base, rows, size, percentageY, nameY }, i, value, age) {
-  const available = Number.isFinite(value)
-  const x = heads[i] * grid
-  const y = base - (available ? traceRow(value, rows) * grid : 0)
-  const ink = metricColors[i]
+function drawTraces(c, w, t, { length }, lines) {
   c.save()
-  c.translate(x, y)
-  // Keep crossings visible to either side and darken only behind the text.
-  c.fillStyle = '#090b1d'
-  const half = snap((value === 100 ? 34 : 28) * size, grid)
-  for (let n = 0; n < 5; n++) {
-    const spread = snap(n * 4, grid)
-    const edge = half + spread
-    c.globalAlpha = .47 - n * .057
-    c.fillRect(-edge, percentageY - snap(14 * size, grid) - spread, edge * 2 + grid, snap(50 * size, grid) + 2 * spread)
+  c.lineJoin = 'round'
+  c.lineCap = 'round'
+  for (let pass = 0; pass < 2; pass++) {
+    // Interleave short highlights where traces coincide. The dashes on a
+    // flat line line up in screen coordinates even as the stars move apart.
+    if (pass) c.setLineDash([20, 46])
+    lines.forEach(({ x, points, ink }, i) => {
+      if (!points.length) return
+      const wash = c.createLinearGradient(-length, 0, 0, 0)
+      wash.addColorStop(0, ink + '00')
+      wash.addColorStop(.05, ink + '7a')
+      wash.addColorStop(1, ink)
+      c.strokeStyle = wash
+      // Carry history across the right edge without closing the path.
+      for (const origin of [x, x + w]) {
+        if (origin > w && origin + points[0].x > w + 8) break
+        c.save()
+        c.translate(origin, 0)
+        c.beginPath()
+        for (const point of points) {
+          if (point.move) c.moveTo(point.x, point.y)
+          else c.lineTo(point.x, point.y)
+        }
+        if (pass) c.lineDashOffset = origin + points[0].x + t * 36 + i * 22
+        else {
+          c.lineWidth = 10
+          c.globalAlpha = .13
+          c.stroke()
+          c.globalAlpha = 1
+        }
+        c.lineWidth = 2.8
+        c.stroke()
+        c.restore()
+      }
+    })
   }
-  c.globalAlpha = 1
-  if (available) beacon(c, ink, grid, age)
-  text(c, percent(value), grid / 2, percentageY, 24 * size, '#fff4e4', 'center', 700)
-  text(c, units[i], grid / 2, nameY, 18 * size, ink, 'center', 700)
   c.restore()
 }
 
-function charts(c, w, h, t, cache, scene, data) {
-  const scale = c.canvas.width / w
-  const grid = scene.grid || Math.max(1, Math.round(2.2 * scale)) / scale
-  const layout = chartLayout(w, h, t, grid)
-  const history = data.history || []
-  const age = history.length ? Math.max(0, t - history.at(-1).time) : 0
-  const key = scene.grid ? 'flightTrace' : 'classicTrace'
-  const surface = cache[key] ??= traceSurface(layout)
-  surface.lines.forEach((line, i) => traceColumns(line, history, i, t, layout.rows))
-  drawTraces(c, layout, surface, t)
-  data.metrics.forEach((value, i) => chartLabel(c, layout, i, age > readingTimeout ? null : value, age))
+function beacon(c, ink, age) {
+  const p = 3.2
+  const flare = 1 - smooth(age * 1.45)
+  halo(c, 0, 0, 16 + 10 * flare, ink + 'ac')
+  c.fillStyle = ink
+  c.fillRect(-1.5 * p, -1.5 * p, 3 * p, 3 * p)
+  c.fillRect(-2.5 * p, -p / 2, 5 * p, p)
+  c.fillRect(-p / 2, -2.5 * p, p, 5 * p)
+  if (flare) {
+    const distance = (4 + age * 6) * p
+    c.globalAlpha = flare
+    c.fillRect(-p / 2, -distance, p, p)
+    c.fillRect(distance, -p / 2, p, p)
+    c.globalAlpha = 1
+  }
+  c.fillStyle = '#fffae0'
+  c.fillRect(-p / 2, -p / 2, p, p)
+}
+
+function chartLabel(c, { size, percentageY, nameY }, i, { x, y, value, age, ink }) {
+  c.save()
+  c.translate(x, y)
+  c.fillStyle = '#090b1d'
+  const half = (value === 100 ? 34 : 28) * size
+  for (let n = 0; n < 5; n++) {
+    const spread = n * 4
+    c.globalAlpha = .47 - n * .057
+    c.fillRect(-half - spread, percentageY - 14 * size - spread, 2 * (half + spread), 50 * size + 2 * spread)
+  }
+  c.globalAlpha = 1
+  if (Number.isFinite(value)) beacon(c, ink, age)
+  text(c, percent(value), 0, percentageY, 24 * size, '#fff4e4', 'center', 700)
+  text(c, units[i], 0, nameY, 18 * size, ink, 'center', 700)
+  c.restore()
+}
+
+function charts(c, w, h, t, data) {
+  const layout = chartLayout(w, h, t)
+  const lines = units.map((_, i) => traceSeries(data, i, t, layout))
+  drawTraces(c, w, t, layout, lines)
+  lines.forEach((line, i) => chartLabel(c, layout, i, line))
 }
 
 function summit({ c, w, h, data, t, cache }) {
@@ -464,5 +429,5 @@ function summit({ c, w, h, data, t, cache }) {
   sunset(c, w, t, scene, layout)
   lake(c, w, h, t, cache, scene)
   tasks(c, t, scene, data, layout)
-  charts(c, w, h, t, cache, scene, data)
+  charts(c, w, h, t, data)
 }
