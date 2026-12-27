@@ -48,7 +48,7 @@ Summit reads the local T3 Code SQLite database in read-only mode. It uses activi
 ## Project
 
 [![Build and test](https://github.com/gazhenko/summit-screensaver/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/gazhenko/summit-screensaver/actions/workflows/build.yml)
-[![License MIT](https://img.shields.io/badge/license-MIT-ffcf88)](LICENSE)
+[![License MIT](assets/mit.svg)](LICENSE)
 
 [Report a bug](https://github.com/gazhenko/summit-screensaver/issues/new/choose) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 

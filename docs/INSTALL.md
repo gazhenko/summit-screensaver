@@ -55,6 +55,12 @@ The System menu and idle service both call `omarchy-launch-screensaver` in a log
 
 To update, run `./deploy install` from a new verified archive. To restore the original saver, run `./deploy uninstall` from the extracted folder, or `make uninstall` in the source checkout. The privacy preference lives at `$XDG_CONFIG_HOME/summit/hide-names` (normally `~/.config/summit/hide-names`). Use `--privacy off` before uninstalling to remove it.
 
+### Keep Summit visible until input
+
+The saver ends when Omarchy locks. If you explicitly want an unlocked display that keeps showing live work, Omarchy supports independent timers. **Anyone can dismiss the saver and use the computer with this setting.** Hiding titles does not protect the session.
+
+On Omarchy Shell 4.6.1, leave Stay Awake off and change only the existing `idle` values in `~/.config/omarchy/shell.json`. For a 2½-minute delay and no automatic idle lock, the section is `"idle": { "screensaver": 150, "lock": 0 }`. Preserve the rest of the file. Check `omarchy-shell idle status` after the change. Restore your previous positive lock interval to resume automatic locking. Manual locking remains available.
+
 ## macOS
 
 The universal app supports Apple silicon and Intel on macOS 13 or newer. Summit runs in the menu bar with a user-selectable timer. macOS keeps control of its own screen saver, display sleep and password rules.
