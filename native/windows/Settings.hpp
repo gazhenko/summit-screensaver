@@ -42,6 +42,7 @@ inline bool save(LPCWSTR key, LPCWSTR name, const std::wstring &value) {
 }
 
 inline bool hidden() { return stringValue(preferences, L"HideNames") == L"1"; }
+inline bool flight() { return stringValue(preferences, L"Scene") != L"classic"; }
 inline bool installed() { return stringValue(preferences, L"InstalledPath") == installation().native(); }
 
 inline bool setActive(bool active) {

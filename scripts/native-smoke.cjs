@@ -23,7 +23,8 @@ try {
   console.log('Native host reads a synthetic T3 home and system metrics', live)
   assert.equal(JSON.parse(run('--check', join(db.home, 'missing'))).t3, 'unavailable')
   run('--smoke-test')
-  console.log('The embedded canvas acknowledged its first frame with data.')
+  run('--smoke-classic')
+  console.log('Flight and Classic each painted a frame with live samples.')
   db.db.exec("DELETE FROM orchestration_v2_projection_runs")
   assert.equal(JSON.parse(run('--check')).t3, 'idle')
 } finally {

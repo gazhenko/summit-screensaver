@@ -24,6 +24,11 @@ canvas { display:block; width:100%; height:100%; position:absolute; inset:0; z-i
 .controls button { display:grid; place-items:center; min-width:40px; min-height:40px; padding:8px; font-size:13px; font-weight:400 }
 .controls button[aria-pressed=true] { color:var(--gold) }
 .controls svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2.25; stroke-linecap:round; stroke-linejoin:round }
+.scenes { display:flex; padding:3px; margin-right:12px; border:1px solid var(--line); border-radius:10px; background:#0b0d20d9 }
+.scenes button { min-height:32px; padding:6px 13px; border-radius:6px }
+.scenes button[aria-pressed=true] { background:#ffcd931a }
+#privacy svg, #privacy[aria-pressed=false] .slash { display:none }
+#scene:not(:fullscreen):not(.immersive) canvas { height:calc(100% - 43px) }
 #scene:fullscreen { background:var(--night) }
 #scene:fullscreen.quiet { cursor:none }
 #scene:fullscreen.quiet .controls:not(:focus-within) { opacity:0; pointer-events:none }
@@ -53,7 +58,16 @@ pre { color:#f3e8ff; background:#0c0e20; border:1px solid var(--line); border-ra
   nav button, nav button.primary { padding:10px }
   .controls, .controls button { font-size:11px; gap:5px }
   .controls { bottom:max(env(safe-area-inset-bottom), 5px); left:12px; right:10px }
+  .scenes { margin-right:5px }
+  .scenes button { padding:6px 10px }
   .downloads small { font-size:11px }
+}
+@media (max-width:460px) {
+  #privacy span { display:none }
+  #privacy svg { display:block }
+  .controls { gap:2px; left:8px; right:6px }
+  .scenes button { padding:6px }
+  .label { gap:5px }
 }
 @media (max-width:365px) { h1 img { display:none } nav button, nav button.primary { padding:9px 7px } }
 @media (max-height:500px) {
@@ -63,4 +77,3 @@ pre { color:#f3e8ff; background:#0c0e20; border:1px solid var(--line); border-ra
 }
 #scene.immersive { position:fixed; inset:0; z-index:2; background:var(--night) }
 #scene.immersive.quiet .controls:not(:focus-within) { opacity:0; pointer-events:none }
-@media (max-height:680px) { #scene:not(:fullscreen):not(.immersive) canvas { height:calc(100% - 32px) } }

@@ -10,6 +10,7 @@ on:
       - scripts/site.cjs
       - site/**
       - src/demo.js
+      - src/flight.js
       - src/graphics.js
       - src/summit.js
   workflow_dispatch:

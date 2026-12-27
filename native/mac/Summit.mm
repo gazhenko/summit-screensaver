@@ -27,7 +27,7 @@ static double secondsIdle() {
     NSMutableSet<NSString *> *blocks;
     NSTimer *timer;
     id input;
-    BOOL armed, showing, demo, smokeTest, sampling;
+    BOOL armed, showing, demo, smokeTest, sampling, flight;
     double opened, nextSample;
     NSUInteger generation;
     summit::Monitor monitor;
@@ -37,11 +37,12 @@ static double secondsIdle() {
 @implementation Summit
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
     preferences = NSUserDefaults.standardUserDefaults;
-    [preferences registerDefaults:@{@"idleSeconds": @150}];
+    [preferences registerDefaults:@{@"idleSeconds": @150, @"scene": @"flight"}];
     windows = [NSMutableArray array];
     blocks = [NSMutableSet set];
     armed = YES;
-    smokeTest = [NSProcessInfo.processInfo.arguments containsObject:@"--smoke-test"];
+    smokeTest = [NSProcessInfo.processInfo.arguments containsObject:@"--smoke-test"] ||
+        [NSProcessInfo.processInfo.arguments containsObject:@"--smoke-classic"];
     if (!smokeTest) {
         status = [NSStatusBar.systemStatusBar statusItemWithLength:NSVariableStatusItemLength];
         status.button.image = [NSImage imageWithSystemSymbolName:@"mountain.2" accessibilityDescription:@"Summit"];
@@ -84,6 +85,13 @@ static double secondsIdle() {
     [self item:@"Start Summit Now" action:@selector(start:) menu:menu];
     [self item:@"Preview with Sample Tasks" action:@selector(preview:) menu:menu];
     [menu addItem:NSMenuItem.separatorItem];
+    NSMenu *scenes = [NSMenu new];
+    [self item:@"Scene" action:NULL menu:menu].submenu = scenes;
+    for (NSString *name in @[@"flight", @"classic"]) {
+        NSMenuItem *entry = [self item:name.capitalizedString action:@selector(scene:) menu:scenes];
+        entry.representedObject = name;
+        entry.state = [name isEqual:[preferences stringForKey:@"scene"]] ? NSControlStateValueOn : NSControlStateValueOff;
+    }
     NSMenu *delays = [NSMenu new];
     [self item:@"Start After" action:NULL menu:menu].submenu = delays;
     NSArray<NSNumber *> *seconds = @[@0, @60, @150, @300, @600, @900];
@@ -107,6 +115,10 @@ static double secondsIdle() {
 
 - (void)start:(id)sender { [self show:NO]; }
 - (void)preview:(id)sender { [self show:YES]; }
+- (void)scene:(NSMenuItem *)sender {
+    [preferences setObject:sender.representedObject forKey:@"scene"];
+    [self rebuildMenu];
+}
 - (void)privacy:(id)sender {
     [preferences setBool:![preferences boolForKey:@"private"] forKey:@"private"];
     [self rebuildMenu];
@@ -167,6 +179,8 @@ static double secondsIdle() {
     if (showing || blocks.count || !NSScreen.screens.count) return;
     showing = YES;
     demo = preview;
+    flight = smokeTest ? ![NSProcessInfo.processInfo.arguments containsObject:@"--smoke-classic"] :
+        ![[preferences stringForKey:@"scene"] isEqual:@"classic"];
     armed = NO;
     opened = NSProcessInfo.processInfo.systemUptime;
     nextSample = opened + 1;
@@ -209,8 +223,11 @@ static double secondsIdle() {
 
 - (void)webView:(WKWebView *)web didFinishNavigation:(WKNavigation *)navigation {
     if (!showing) return;
-    if (demo) [web evaluateJavaScript:@"window.updateSummit({demo:true})" completionHandler:nil];
-    else [self sample];
+    if (demo) {
+        NSString *payload = [NSString stringWithUTF8String:summit::demo(flight).c_str()];
+        [web callAsyncJavaScript:@"window.updateSummit(JSON.parse(payload))" arguments:@{@"payload": payload}
+                         inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:nil];
+    } else [self sample];
 }
 
 - (void)webViewWebContentProcessDidTerminate:(WKWebView *)web { [self dismiss]; }
@@ -218,7 +235,7 @@ static double secondsIdle() {
     [self dismiss];
 }
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
-    if (smokeTest && [message.body isEqual:@"painted"]) [NSApp terminate:nil];
+    if (smokeTest && [message.body isEqual:(flight ? @"painted:flight" : @"painted:classic")]) [NSApp terminate:nil];
 }
 
 - (void)sample {
@@ -226,10 +243,11 @@ static double secondsIdle() {
     sampling = YES;
     NSUInteger current = generation;
     BOOL hide = smokeTest || [preferences boolForKey:@"private"];
+    BOOL fly = flight;
     nextSample = NSProcessInfo.processInfo.systemUptime + .95;
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
         @autoreleasepool {
-            const auto payload = summit::sample(databasePath(), hide, self->monitor.read());
+            const auto payload = summit::sample(databasePath(), hide, self->monitor.read(), fly);
             NSString *json = [NSString stringWithUTF8String:payload.c_str()];
             dispatch_async(dispatch_get_main_queue(), ^{
                 self->sampling = NO;

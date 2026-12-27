@@ -3,7 +3,23 @@ set -euo pipefail
 here=$(dirname -- "$(readlink -f -- "$0")")
 stock=/usr/bin/omarchy-launch-screensaver
 force=false
+check=false
+scene=flight
+preference="${XDG_CONFIG_HOME:-$HOME/.config}/summit/scene"
 privacy="${XDG_CONFIG_HOME:-$HOME/.config}/summit/hide-names"
+if [[ -r "$preference" ]] && [[ $(<"$preference") == classic ]]; then scene=classic; fi
+if [[ ${1:-} == --scene ]]; then
+  case "${2:-status}" in
+    classic|flight)
+      scene=$2
+      mkdir -p "$(dirname "$preference")"
+      printf '%s\n' "$scene" > "$preference" ;;
+    status) ;;
+    *) echo 'Expected --scene flight, classic or status' >&2; exit 2 ;;
+  esac
+  echo "$scene"
+  exit 0
+fi
 if [[ ${1:-} == --privacy ]]; then
   case "${2:-status}" in
     on) mkdir -p "$(dirname "$privacy")"; touch "$privacy" ;;
@@ -19,21 +35,23 @@ for arg in "$@"; do
   case "$arg" in
     force|--force|--demo) force=true ;;
     --private) ;;
-    --check)
-      if [[ -f "$privacy" ]]; then set -- "$@" --private; fi
-      exec /usr/bin/node "$here/run.cjs" "$@" ;;
+    --check) check=true ;;
+    --flight|--classic) scene=${arg#--} ;;
     -h|--help)
       echo 'Summit · T3 Code screensaver'
       echo '  summit-screensaver [force] [--private]   Show live tasks and system usage'
+      echo '  summit-screensaver --scene flight|classic  Choose the scene for future runs'
+      echo '  summit-screensaver --demo [--classic|--flight]  Preview either scene once'
       echo '  summit-screensaver --privacy on|off      Persistently hide or show task names'
-      echo '  summit-screensaver --demo                Preview with fictional data'
       echo '  summit-screensaver --check               Check the data and idle timers'
       echo '  summit-screensaver --stock [options]     Use the original Omarchy screensaver'
       exit ;;
     *) exec "$stock" "$@" ;;
   esac
 done
+set -- "$@" "--$scene"
 if [[ -f "$privacy" ]]; then set -- "$@" --private; fi
+if $check; then exec /usr/bin/node "$here/run.cjs" "$@"; fi
 if ! $force && [[ -f "$HOME/.local/state/omarchy/toggles/screensaver-off" ]]; then exit 0; fi
 # The lock covers both the System menu and idle launch paths, per Wayland session.
 : "${XDG_RUNTIME_DIR:?A desktop session is required}" "${WAYLAND_DISPLAY:?Wayland is required}"

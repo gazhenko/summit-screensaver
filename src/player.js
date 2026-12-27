@@ -7,6 +7,7 @@ let cache = {}
 const metricHistory = []
 let scale, w, h
 let lastFrame = -1000
+let scene = 'flight'
 
 function resize() {
   canvas.width = Math.max(1, Math.round(innerWidth * devicePixelRatio))
@@ -15,11 +16,12 @@ function resize() {
   scale = frame.scale
   w = frame.w
   h = frame.h
-  cache = {}
+  cache = { world: cache.world }
   lastFrame = -1000
 }
 
 window.updateSummit = data => {
+  scene = data.scene === 'classic' ? 'classic' : 'flight'
   if (data.demo) {
     metricHistory.length = 0
     sample = { demo: true }
@@ -36,18 +38,19 @@ if (window.chrome?.webview) {
 }
 
 function frame(now) {
-  if (now - lastFrame >= 1000 / 15 - 1) {
+  if (!sample.loading && now - lastFrame >= 1000 / (scene === 'flight' ? 20 : 15) - 1) {
     lastFrame = now
     c.save()
     c.setTransform(scale, 0, 0, scale, 0, 0)
     const clock = Date.now()
     const t = now / 1000
     const active = sample.demo ? demoSample(t, clock) : sample
-    summit({ c, w, h, data: { history: metricHistory, ...active, now: clock }, t, cache })
-    if (!sample.loading && !window.summitReady) {
+    const draw = scene === 'flight' ? flight.draw : summit
+    draw({ c, w, h, data: { history: metricHistory, ...active, now: clock }, t, cache })
+    if (!window.summitReady) {
       window.summitReady = true
-      window.chrome?.webview?.postMessage('painted')
-      window.webkit?.messageHandlers?.summit?.postMessage('painted')
+      window.chrome?.webview?.postMessage('painted:' + scene)
+      window.webkit?.messageHandlers?.summit?.postMessage('painted:' + scene)
     }
     c.restore()
   }

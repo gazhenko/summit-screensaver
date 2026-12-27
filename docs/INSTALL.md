@@ -6,6 +6,8 @@ The [browser demo](https://gazhenko.dev/summit-screensaver/) needs no installati
 
 **Before enabling automatic start**, decide whether people nearby should see project and thread titles. The default shows both. Each platform has a saved privacy setting. Keep the operating system’s password, lock and sleep policies in effect.
 
+**Choose a view.** [Flight](https://gazhenko.dev/summit-screensaver/?scene=flight) glides along the lake in 3D and is selected by default. [Classic](https://gazhenko.dev/summit-screensaver/?scene=classic) keeps the camera on the ridge. Changing scenes leaves the idle timer and privacy setting alone.
+
 ## Verify a download
 
 Download the package for your architecture and **SHA256SUMS** from the [same stable release](https://github.com/gazhenko/summit-screensaver/releases/latest). Compare the entire hash with the entry for that filename. If they differ, stop and download again. Run the appropriate command from the downloads folder.
@@ -44,6 +46,9 @@ The login shell should print the launcher under `~/.local/bin/`. The installer s
 | Action | Command |
 | --- | --- |
 | Start now, including while Stay Awake is on | `summit-screensaver force` |
+| Choose a scene for future runs | `summit-screensaver --scene flight` or `summit-screensaver --scene classic` |
+| Inspect the saved scene | `summit-screensaver --scene status` |
+| Try a scene once with sample data | `summit-screensaver --demo --classic` or `summit-screensaver --demo --flight` |
 | Hide names once | `summit-screensaver force --private` |
 | Save the privacy preference | `summit-screensaver --privacy on` or `--privacy off` |
 | See the saved preference | `summit-screensaver --privacy status` |
@@ -53,7 +58,7 @@ The login shell should print the launcher under `~/.local/bin/`. The installer s
 
 The System menu and idle service both call `omarchy-launch-screensaver` in a login shell. The direct router `omarchy launch screensaver` may still use Omarchy’s packaged binary. Stay Awake and other idle inhibitors pause automatic start. Changing Stay Awake can also change when the computer locks. Leave it as configured unless the owner specifically asks to change it.
 
-To update, run `./deploy install` from a new verified archive. To restore the original saver, run `./deploy uninstall` from the extracted folder, or `make uninstall` in the source checkout. The privacy preference lives at `$XDG_CONFIG_HOME/summit/hide-names` (normally `~/.config/summit/hide-names`). Use `--privacy off` before uninstalling to remove it.
+To update, run `./deploy install` from a new verified archive. To restore the original saver, run `./deploy uninstall` from the extracted folder, or `make uninstall` in the source checkout. Updates and removal preserve your `scene` and `hide-names` preferences under `$XDG_CONFIG_HOME/summit/` (normally `~/.config/summit/`). You can remove those two files to reset the preferences.
 
 ### Keep Summit visible until input
 
@@ -67,7 +72,7 @@ The universal app supports Apple silicon and Intel on macOS 13 or newer. Summit 
 
 1. Extract the verified ZIP, move **Summit.app** to **Applications** and open it. You can use your personal Applications folder.
 2. Click the mountain icon in the menu bar. Choose **Start After → Only Start Manually** if you want to opt out of the default 2½-minute idle timer.
-3. Choose **Preview with Sample Tasks**. Press a key to exit.
+3. Choose **Scene → Flight** or **Scene → Classic**, then **Preview with Sample Tasks**. Press a key to exit.
 4. Set **Hide Project and Task Names** as desired. Choose **Start Summit Now** to check the live feed.
 5. Pick an interval under **Start After**. Choose **Open at Login** only if you want it to start on future logins. If macOS starts its own saver, locks or sleeps first, that takes precedence.
 
@@ -78,12 +83,12 @@ For a title-free diagnostic when installed in the system Applications folder, ru
 Use Windows 11 x64 with the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Keep the extracted folder to update or remove the screen saver later.
 
 1. Extract the verified ZIP. Open **Summit.exe** from the extracted folder.
-2. Choose **Sample tasks** to preview. A keypress returns to the desktop.
+2. Leave **Flight scene** selected for the flying camera, or clear it for Classic. Choose **Sample tasks** to preview. A keypress returns to the desktop.
 3. Open **Summit.exe** again and set **Hide project and task names** if desired. **Start now** previews live work.
 4. To enable idle start, choose **Install or update**. It copies the native screen saver to `%LOCALAPPDATA%\Summit\Summit.scr` and selects it for the current account. The existing wait time and sign-in setting are preserved.
 5. Use **Windows settings** to verify the selected saver and wait time. The small Control Panel preview uses sample data.
 
-For a title-free diagnostic, run `.\Summit.exe --check | Out-String` in PowerShell. To update, use **Install or update** in a new verified release. To remove, close the preview and choose **Uninstall** from the extracted **Summit.exe**. It restores the previous selection if Summit is still selected. The privacy preference and WebView2 cache may remain. Once the saver is removed, you can delete the extracted folder.
+For a title-free diagnostic, run `.\Summit.exe --check | Out-String` in PowerShell. To update, use **Install or update** in a new verified release. To remove, close the preview and choose **Uninstall** from the extracted **Summit.exe**. It restores the previous selection if Summit is still selected. Your scene and privacy preferences and the WebView2 cache may remain. Once the saver is removed, you can delete the extracted folder.
 
 ## Verify live work
 

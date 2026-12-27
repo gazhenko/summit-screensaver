@@ -6,3 +6,4 @@
 #define INSTALL 1004
 #define REMOVE 1005
 #define OPEN_WINDOWS 1006
+#define FLIGHT_MODE 1007

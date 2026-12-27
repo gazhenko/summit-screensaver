@@ -8,6 +8,9 @@
   const privacy = get('privacy')
   const expand = get('expand')
   const pause = get('pause')
+  const scenes = document.querySelectorAll('[data-scene]')
+  const url = new URL(location.href)
+  let mode = url.searchParams.get('scene') === 'classic' ? 'classic' : 'flight'
   let paused = matchMedia('(prefers-reduced-motion: reduce)').matches
   let concealed = false
   let cache = {}
@@ -27,20 +30,24 @@
     })
     c.save()
     c.setTransform(scale, 0, 0, scale, 0, 0)
-    summit({ c, w, h, data: { ...sample, now }, t: seconds, cache })
+    const render = mode === 'flight' ? flight.draw : summit
+    render({ c, w, h, data: { ...sample, now }, t: seconds, cache })
     c.restore()
   }
   function resize() {
     const ratio = Math.min(devicePixelRatio, 2)
-    canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio))
-    canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio))
+    const width = Math.max(1, Math.round(canvas.clientWidth * ratio))
+    const height = Math.max(1, Math.round(canvas.clientHeight * ratio))
+    if (viewport && width === canvas.width && height === canvas.height) return
+    canvas.width = width
+    canvas.height = height
     viewport = summitViewport(canvas.width, canvas.height)
-    cache = {}
+    cache = { world: cache.world }
     draw()
   }
   new ResizeObserver(resize).observe(canvas)
   function frame(time) {
-    if (time - last >= 1000 / 15 - 1) {
+    if (time - last >= 1000 / (mode === 'flight' ? 20 : 15) - 1) {
       seconds += Math.min(.2, Math.max(0, time - last) / 1000)
       last = time
       draw()
@@ -57,13 +64,26 @@
     pause.setAttribute('aria-label', paused ? 'Play animation' : 'Pause animation')
     get('symbol').setAttribute('d', paused ? 'M7 4l12 8-12 8z' : 'M7 5v14m10-14v14')
   }
+  function selectScene(name) {
+    mode = name
+    for (const button of scenes) button.setAttribute('aria-pressed', String(button.dataset.scene === mode))
+    if (location.protocol === 'https:' || location.protocol === 'http:') {
+      url.searchParams.set('scene', mode)
+      history.replaceState(null, '', url)
+    }
+    draw()
+  }
+  for (const button of scenes) button.onclick = () => selectScene(button.dataset.scene)
+  selectScene(mode)
   resize()
   play()
   pause.onclick = () => { paused = !paused; play() }
   document.addEventListener('visibilitychange', play)
   privacy.onclick = () => {
     concealed = !concealed
-    privacy.textContent = concealed ? 'Show names' : 'Hide names'
+    const label = concealed ? 'Show names' : 'Hide names'
+    privacy.querySelector('span').textContent = label
+    privacy.setAttribute('aria-label', label)
     privacy.setAttribute('aria-pressed', String(concealed))
     draw()
   }

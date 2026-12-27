@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 · 2026-12-27
+
+- Fly through the valley on a continuous 3D route over the lake. Watch the pines, lit cabins and reflected peaks pass by.
+- Choose Flight or the original Classic view on all three desktops. The saved scene is independent of privacy and idle settings.
+- Switch views in the browser demo, including while paused. Share a link to either scene.
+- Test camera motion, text clearance, terrain depth and reflections. Both native web views now acknowledge the selected scene after drawing it.
+
 ## 1.0.0 · 2026-12-27
 
 Initial public release.

@@ -46,8 +46,16 @@ inline std::string value(int reading) {
     return reading < 0 || reading > 100 ? "null" : std::to_string(reading);
 }
 
-inline std::string sample(const std::string &path, bool hideNames, Metrics metrics) {
-    return std::string("{\"private\":") + (hideNames ? "true" : "false") +
+inline std::string scene(bool flight) {
+    return flight ? "\"scene\":\"flight\"" : "\"scene\":\"classic\"";
+}
+
+inline std::string demo(bool flight) {
+    return "{" + scene(flight) + ",\"demo\":true}";
+}
+
+inline std::string sample(const std::string &path, bool hideNames, Metrics metrics, bool flight) {
+    return "{" + scene(flight) + ",\"private\":" + (hideNames ? "true" : "false") +
         ",\"rows\":" + rows(path, hideNames) + ",\"metrics\":[" + value(metrics.cpu) +
         "," + value(metrics.memory) + "," + value(metrics.gpu) + "]}";
 }

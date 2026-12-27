@@ -52,6 +52,7 @@ static INT_PTR CALLBACK configure(HWND window, UINT message, WPARAM param, LPARA
         EnableWindow(GetDlgItem(window, INSTALL), portable);
         EnableWindow(GetDlgItem(window, REMOVE), portable && installed);
         CheckDlgButton(window, HIDE_NAMES, settings::hidden() ? BST_CHECKED : BST_UNCHECKED);
+        CheckDlgButton(window, FLIGHT_MODE, settings::flight() ? BST_CHECKED : BST_UNCHECKED);
     };
     try {
         if (message == WM_INITDIALOG) { refresh(); return TRUE; }
@@ -60,6 +61,11 @@ static INT_PTR CALLBACK configure(HWND window, UINT message, WPARAM param, LPARA
         switch (button) {
         case IDOK: case IDCANCEL: case PREVIEW_LIVE: case PREVIEW_DEMO:
             EndDialog(window, button);
+            break;
+        case FLIGHT_MODE:
+            if (!settings::save(settings::preferences, L"Scene",
+                                IsDlgButtonChecked(window, FLIGHT_MODE) == BST_CHECKED ? L"flight" : L"classic"))
+                throw std::runtime_error("Cannot save");
             break;
         case HIDE_NAMES:
             if (!settings::save(settings::preferences, L"HideNames",
@@ -108,7 +114,7 @@ struct Display {
 
 struct Saver {
     HWND parent;
-    bool demo, smoke, hideNames;
+    bool demo, smoke, hideNames, flight;
     std::vector<std::unique_ptr<Display>> displays;
     ULONGLONG opened = GetTickCount64(), nextSample = 0;
     LASTINPUTINFO last{sizeof(last)};
@@ -118,8 +124,9 @@ struct Saver {
     bool sampling = false;
     std::unique_ptr<summit::Monitor> monitor;
 
-    Saver(HWND preview, bool demoMode, bool smokeTest)
-        : parent(preview), demo(demoMode), smoke(smokeTest), hideNames(smokeTest || settings::hidden()) {}
+    Saver(HWND preview, bool demoMode, bool smokeTest, bool smokeFlight = true)
+        : parent(preview), demo(demoMode), smoke(smokeTest), hideNames(smokeTest || settings::hidden()),
+          flight(smokeTest ? smokeFlight : settings::flight()) {}
     bool fullscreen() const { return !parent && !smoke; }
 
     ~Saver() {
@@ -150,9 +157,9 @@ struct Saver {
                     monitor->read();
                     Sleep(200);
                 }
-                data = wide(summit::sample(databasePath(), hideNames, monitor->read()));
+                data = wide(summit::sample(databasePath(), hideNames, monitor->read(), flight));
             } catch (const std::exception &) {
-                data = L"{\"rows\":null,\"metrics\":[null,null,null]}";
+                data = wide("{" + summit::scene(flight) + ",\"rows\":null,\"metrics\":[null,null,null]}");
             }
             {
                 std::lock_guard<std::mutex> lock(guard);
@@ -254,10 +261,10 @@ struct Saver {
                         PostQuitMessage(2); return S_OK;
                     }).Get(), &token);
                 if (smoke) web->add_WebMessageReceived(Callback<ICoreWebView2WebMessageReceivedEventHandler>(
-                    [](ICoreWebView2 *, ICoreWebView2WebMessageReceivedEventArgs *event) -> HRESULT {
+                    [this](ICoreWebView2 *, ICoreWebView2WebMessageReceivedEventArgs *event) -> HRESULT {
                         LPWSTR text = nullptr;
                         if (SUCCEEDED(event->TryGetWebMessageAsString(&text)) && text &&
-                            wcscmp(text, L"painted") == 0) PostQuitMessage(0);
+                            wcscmp(text, flight ? L"painted:flight" : L"painted:classic") == 0) PostQuitMessage(0);
                         CoTaskMemFree(text);
                         return S_OK;
                     }).Get(), &token);
@@ -286,7 +293,7 @@ struct Saver {
             SetForegroundWindow(first);
             GetLastInputInfo(&last);
         }
-        if (demo) latest = L"{\"demo\":true}";
+        if (demo) latest = wide(summit::demo(flight));
         const auto cache = settings::folder(FOLDERID_LocalAppData) / L"Summit" / L"WebView2";
         const auto created = Callback<ICoreWebView2CreateCoreWebView2EnvironmentCompletedHandler>(
             [this](HRESULT result, ICoreWebView2Environment *env) -> HRESULT {
@@ -324,6 +331,7 @@ static int launch(HINSTANCE instance) {
     if (option == L"--install") return settings::install() ? 0 : 1;
     if (option == L"--uninstall") return settings::uninstall() ? 0 : 1;
     if (option == L"--smoke-test") return Saver(nullptr, false, true).run();
+    if (option == L"--smoke-classic") return Saver(nullptr, false, true, false).run();
     if (!_wcsicmp(option.c_str(), L"/p"))
         return owner && IsWindow(owner) ? Saver(owner, true, false).run() : 1;
     if (!_wcsicmp(option.c_str(), L"/s")) return Saver(nullptr, false, false).run();

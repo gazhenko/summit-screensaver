@@ -10,6 +10,6 @@ const html = read('site/index.html')
   .replaceAll('{{RELEASE}}', 'https://github.com/gazhenko/summit-screensaver/releases/latest/download')
 writeFileSync(join(root, 'index.html'), html)
 for (const file of ['site/site.css', 'site/site.js', 'assets/icon.svg', 'assets/summit.png',
-  'src/graphics.js', 'src/summit.js', 'src/demo.js']) {
+  'src/graphics.js', 'src/summit.js', 'src/flight.js', 'src/demo.js']) {
   copyFileSync(join(dir, file), join(root, file.split('/')[1]))
 }

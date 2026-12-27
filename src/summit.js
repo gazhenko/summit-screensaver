@@ -100,7 +100,7 @@ function sky(c, w, h, t, cache, scene, layout) {
     gradient.addColorStop(.7, '#503064')
     gradient.addColorStop(1, '#ed797c')
     g.fillStyle = gradient
-    g.fillRect(0, 0, w, h)
+    g.fillRect(0, 0, g.canvas.width, g.canvas.height)
   })
   const radius = Math.min(w * .49, 760)
   cache.glow ??= layer(radius * 2, radius * 2, g => {

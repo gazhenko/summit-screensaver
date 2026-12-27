@@ -11,6 +11,7 @@ const manual = args.some(arg => ['force', '--force', '--demo'].includes(arg))
 const hideNames = args.includes('--private')
 const check = args.includes('--check')
 const demo = args.includes('--demo')
+const scene = args.findLast(arg => arg === '--classic' || arg === '--flight')?.slice(2) ?? 'flight'
 
 // The stock shell also stops its own executable by path. Observe its idle
 // and lock state so bound keys, inhibition and lock dismiss our overlay too.
@@ -30,7 +31,7 @@ async function run() {
     await new Promise(resolve => setTimeout(resolve, 150))
     const { agents, metrics } = await snapshot(true)
     console.log(JSON.stringify({
-      design: 'Summit', private: hideNames, threads: agents?.length ?? null,
+      design: 'Summit', scene, private: hideNames, threads: agents?.length ?? null,
       cpu: metrics[0], memory: metrics[1], gpu: metrics[2], locked,
       idleEnabled: idle?.enabled, screensaverSeconds: idle?.screensaver, lockSeconds: idle?.lock
     }))
@@ -77,7 +78,7 @@ async function run() {
     const start = performance.now()
     const data = demo ? { demo: true } : await snapshot(hideNames)
     if (closing) return
-    overlay.stdin.write(JSON.stringify(data) + '\n')
+    overlay.stdin.write(JSON.stringify({ ...data, scene }) + '\n')
     if (!demo) setTimeout(update, Math.max(0, 1000 - (performance.now() - start)))
   }
   setTimeout(watchSession, 800)

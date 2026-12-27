@@ -9,6 +9,7 @@ Run the title-free check for your platform from the [installation guide](INSTALL
 | Names are replaced by numbers | Check the saved privacy option. On Omarchy, run `summit-screensaver --privacy status`. |
 | GPU shows a dash | Check that the installed driver exports a utilization counter. Some hardware and virtual machines have none. Summit keeps the other graphs running. |
 | A graph starts empty | Live samples accumulate for 30 seconds. A gap reflects a missing sample. |
+| The flying camera feels too busy or runs slowly | Switch to [Classic](../README.md#switch-scenes). Both modes use the same live readings. On Omarchy, `summit-screensaver --demo --classic` lets you try it once. |
 | The monitor goes black after showing Summit on Omarchy | Omarchy ends the saver at its lock deadline. On Omarchy 4.6.1 the lock service powers off an idle display about five seconds later. For example, with 150-second and 300-second timers, Summit runs for 2½ minutes and the screen goes dark around 5 minutes 5 seconds after the last input. Moving the mouse wakes the sign-in screen. |
 | The usual lock screen appears first | The desktop can lock or sleep before the selected idle interval. Check both settings and keep your sign-in requirement enabled. |
 | Omarchy still shows the packaged saver | Run `bash -lc 'command -v omarchy-launch-screensaver'`. The login path must put `~/.local/bin` first. Try **System → Screensaver**. The `omarchy launch screensaver` router can call the original directly. |

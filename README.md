@@ -1,6 +1,6 @@
 # Summit
 
-A pixel-art screensaver for [T3 Code](https://t3.codes). Watch your agents work over an animated mountain lake, with rolling CPU, memory and GPU graphs.
+A pixel-art screensaver for [T3 Code](https://t3.codes). Fly over an alpine lake while your agents work. Follow each task and watch CPU, memory and GPU usage change once a second.
 
 [**Try the live demo**](https://gazhenko.dev/summit-screensaver/) · [Download](https://github.com/gazhenko/summit-screensaver/releases/latest) · [Installation guide](docs/INSTALL.md) · [Troubleshooting](docs/TROUBLESHOOTING.md)
 
@@ -13,14 +13,15 @@ Install Summit from https://github.com/gazhenko/summit-screensaver on this compu
 Read docs/INSTALL.md first. Check my OS, CPU architecture and local T3 Code setup.
 Use the latest stable release, verify its SHA256SUMS and explain any signing warnings.
 Ask whether to hide project and task names and whether to enable automatic start.
+Use Flight by default and show me how to switch to Classic.
 Keep my current lock, password and sleep settings. Preview with sample tasks first.
 Verify live activity and CPU, memory and GPU readings without printing my titles.
 Tell me what changed, any unavailable readings and how to undo the installation.
 ```
 
-[![Summit displays two sample tasks over a striped sunset and an alpine lake. Three line graphs trace CPU, memory and GPU usage.](assets/summit.png)](https://gazhenko.dev/summit-screensaver/)
+[![Flight approaches a lantern-lit cabin between pine forests at sunset. Two sample tasks and live-style CPU, memory and GPU graphs float over the lake.](assets/summit.png)](https://gazhenko.dev/summit-screensaver/?scene=flight)
 
-*The [interactive preview](https://gazhenko.dev/summit-screensaver/) uses fictional tasks and readings. Try full screen and watch the sun change sides.*
+Try [**Flight**](https://gazhenko.dev/summit-screensaver/?scene=flight) for a slow trip through the 3D valley or [**Classic**](https://gazhenko.dev/summit-screensaver/?scene=classic) for the original view from the ridge. Both previews use fictional tasks and readings.
 
 ## Choose your desktop
 
@@ -31,6 +32,14 @@ Tell me what changed, any unavailable readings and how to undo the installation.
 | [Windows 11](docs/INSTALL.md#windows) · x64 | [Windows app](https://github.com/gazhenko/summit-screensaver/releases/latest/download/Summit-Windows-x64.zip) | Extract the ZIP, open **Summit.exe**, then choose **Install or update** to register the screen saver. |
 
 [Verify the download](docs/INSTALL.md#verify-a-download) before opening it. The Mac build is ad hoc signed and unnotarized. The Windows build is unsigned. You can also [build from source](CONTRIBUTING.md#build-from-source).
+
+## Switch scenes
+
+Flight is the default. You’ll pass wooded islands, log cabins and their reflections on a continuous five-minute route. Classic keeps the camera on the ridge and uses less processing power. Both scenes keep the tasks and graphs moving.
+
+- **Omarchy** · Run `summit-screensaver --scene classic` or `summit-screensaver --scene flight`. Preview either without saving with `--demo --classic` or `--demo --flight`.
+- **macOS** · Click the mountain in the menu bar and choose **Scene → Classic** or **Scene → Flight**.
+- **Windows** · Open **Summit.exe**. Clear **Flight scene** for Classic or select it for Flight.
 
 ## While you’re away
 

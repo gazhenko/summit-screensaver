@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0a0d20">
-  <meta name="description" content="A pixel-art screensaver for T3 Code. Watch your agents and live system usage over an alpine lake on Omarchy, macOS and Windows.">
+  <meta name="description" content="Fly through a pixel-art mountain valley as your T3 Code agents work. A free screensaver for Omarchy, macOS and Windows with live CPU, memory and GPU graphs.">
   <meta property="og:title" content="Summit · A screensaver for T3 Code">
   <meta property="og:description" content="Watch your agents from a mountain lake. Try the interactive sample.">
   <meta property="og:image" content="https://gazhenko.dev/summit-screensaver/summit.png">
@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="site.css">
   <script defer src="graphics.js"></script>
   <script defer src="summit.js"></script>
+  <script defer src="flight.js"></script>
   <script defer src="demo.js"></script>
   <script defer src="site.js"></script>
 </head>
@@ -30,9 +31,16 @@
   <main id="scene">
     <canvas aria-label="Animated mountain sunset with fictional T3 Code sessions and simulated CPU, memory and GPU usage."></canvas>
     <div class="controls">
-      <span class="label"><i aria-hidden="true"></i>Sample data</span>
+      <div class="scenes" role="group" aria-label="Scene">
+        <button type="button" data-scene="flight" aria-pressed="true">Flight</button>
+        <button type="button" data-scene="classic" aria-pressed="false">Classic</button>
+      </div>
+      <span class="label"><i aria-hidden="true"></i><span class="wide">Sample data</span><span class="narrow">Demo</span></span>
       <span class="spacer"></span>
-      <button type="button" id="privacy" aria-pressed="false">Hide names</button>
+      <button type="button" id="privacy" aria-label="Hide names" aria-pressed="false">
+        <span>Hide names</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/></svg>
+      </button>
       <button type="button" id="pause" aria-label="Pause animation" title="Pause animation (Space)">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path id="symbol" d="M7 5v14m10-14v14"/></svg>
       </button>
