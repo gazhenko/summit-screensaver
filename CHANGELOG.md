@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.2 · 2026-12-27
+
+- Flight and Classic now use the original Omarchy block lettering with a gentle ripple and a moving highlight. The two rotating rows of task text keep their layout.
+- The CPU, memory and GPU traces and stars stay at a steady brightness as new readings arrive.
+- On Omarchy, Summit can now read Intel Xe GPU activity from the kernel when other GPU readings are unavailable.
+
 ## 1.2.1 · 2026-12-27
 
 - Restored Flight’s continuous camera motion at up to 20 frames per second. The valley keeps its pixel art, with lettering and graphs drawn at display resolution.

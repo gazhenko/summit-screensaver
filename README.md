@@ -61,4 +61,4 @@ Summit reads the local T3 Code SQLite database in read-only mode. It uses activi
 
 [Report a bug](https://github.com/gazhenko/summit-screensaver/issues/new/choose) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-Summit is an independent community project inspired by [Omarchy](https://omarchy.org). The scene, lettering and animation are drawn in code. Released under the [MIT license](LICENSE).
+Summit is an independent community project released under the [MIT license](LICENSE). Flight and Classic animate the [original Omarchy block lettering](https://github.com/omacom/omarchy/blob/v4.6.1/logo.txt), used under [Omarchy’s MIT license](https://github.com/omacom/omarchy/blob/v4.6.1/LICENSE).

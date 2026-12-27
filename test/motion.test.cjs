@@ -9,6 +9,34 @@ for (const file of ['graphics', 'demo', 'summit']) {
   vm.runInContext(readFileSync(join(__dirname, '../src', file + '.js'), 'utf8'), scene)
 }
 
+test('the original Omarchy blocks ripple in place and fade at the sky handoff', () => {
+  function draw(time, handoff) {
+    let sx, sy
+    const cells = []
+    const c = {
+      save() {}, restore() {},
+      scale(x, y) { sx = x; sy = y },
+      createLinearGradient() { return { addColorStop() {} } },
+      fillRect(x, y, w, h) {
+        assert.ok((x + w) * sx < 367, 'clear of the agent count')
+        assert.ok((y + h) * sy < 95, 'clear of the first task')
+        if (w >= 1 && h >= 1) cells.push({ x, y, alpha: this.globalAlpha })
+      }
+    }
+    scene.logoType(c, time, handoff)
+    return cells
+  }
+  const a = draw(2, 1)
+  // Preserve the lower half blocks at the top of M and the descender of R.
+  assert.equal(a.length, 738)
+  assert.deepEqual(a.filter(p => Math.round(p.y) === 1).map(p => p.x), [17, 18, 19])
+  assert.deepEqual(a.filter(p => Math.round(p.y) === 19).map(p => p.x), [39, 40, 41, 45])
+  assert.ok(a.every(p => p.alpha === 1))
+  assert.ok(draw(116, 0).every(p => p.alpha === 0))
+  assert.ok(draw(2.5, 1).some((p, i) => p.y !== a[i].y))
+  assert.deepEqual(draw(2, 1), a)
+})
+
 test('live charts preserve missing values and keep a 30-second window without pre-filling', () => {
   const history = []
   scene.recordSample(history, [10, 20, null], 0)

@@ -194,41 +194,86 @@ function lake(c, w, h, t, cache, { horizon, sunX, daylight }) {
   c.fillRect(0, horizon + 254, w, h)
 }
 
-// Each row is a bit mask. The M gets one extra column for the inner strokes.
-const wordmark = [
-  [30, 63, 51, 51, 51, 51, 63, 30],
-  [99, 119, 127, 107, 99, 99, 99, 99],
-  [30, 63, 51, 51, 63, 63, 51, 51],
-  [62, 63, 51, 51, 62, 60, 54, 51],
-  [31, 63, 48, 48, 48, 48, 63, 31],
-  [51, 51, 51, 63, 63, 51, 51, 51],
-  [51, 51, 51, 30, 12, 12, 12, 12]
-]
-const amber = ['#fff0b4', '#ffe2a3', '#ffd297', '#ffc38d', '#ffb188', '#ff9f82', '#ff907f', '#fc797f']
+/*
+ * Block lettering from omacom/omarchy v4.6.1, logo.txt (MIT).
+ *
+ * Copyright (c) David Heinemeier Hansson
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining
+ * a copy of this software and associated documentation files (the
+ * "Software"), to deal in the Software without restriction, including
+ * without limitation the rights to use, copy, modify, merge, publish,
+ * distribute, sublicense, and/or sell copies of the Software, and to
+ * permit persons to whom the Software is furnished to do so, subject to
+ * the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+ * LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+ * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+const wordmark = (() => {
+  const rows = [
+    '                 ▄▄▄',
+    ' ▄█████▄    ▄███████████▄    ▄███████   ▄███████   ▄███████   ▄█   █▄    ▄█   █▄',
+    '███   ███  ███   ███   ███  ███   ███  ███   ███  ███   ███  ███   ███  ███   ███',
+    '███   ███  ███   ███   ███  ███   ███  ███   ███  ███   █▀   ███   ███  ███   ███',
+    '███   ███  ███   ███   ███ ▄███▄▄▄███ ▄███▄▄▄██▀  ███       ▄███▄▄▄███▄ ███▄▄▄███',
+    '███   ███  ███   ███   ███ ▀███▀▀▀███ ▀███▀▀▀▀    ███      ▀▀███▀▀▀███  ▀▀▀▀▀▀███',
+    '███   ███  ███   ███   ███  ███   ███ ██████████  ███   █▄   ███   ███  ▄██   ███',
+    '███   ███  ███   ███   ███  ███   ███  ███   ███  ███   ███  ███   ███  ███   ███',
+    ' ▀█████▀    ▀█   ███   █▀   ███   █▀   ███   ███  ███████▀   ███   █▀    ▀█████▀',
+    '                                       ███   █▀'
+  ]
 
-function logoType(c, x, y, step, t, handoff) {
-  const rand = randomSeed(678)
-  const sweep = (t * 13) % 82 - 12
-  let offset = 0
-  for (const [n, rows] of wordmark.entries()) {
-    const columns = n === 1 ? 7 : 6
-    const lift = step * (.43 * Math.sin(t * 2.1 - n * .76) - .75 * clamp(1 - Math.abs(sweep - offset) / 10))
-    for (const [j, mask] of rows.entries()) {
-      for (let m = 0; m < columns; m++) {
-        if (!(mask & (1 << (columns - 1 - m)))) continue
-        const distance = Math.abs(sweep - offset - m - j * .46)
-        const wind = 1 - smooth((handoff - rand() * .57) / .75)
-        const px = x + (offset + m) * step + (rand() - .5) * 150 * wind
-        const py = y + j * step + lift - rand() * 106 * wind
-        const size = step * (1 - .75 * wind) - .42
-        c.globalAlpha = 1 - wind
-        c.fillStyle = distance < .95 ? '#fff9e1' : amber[Math.max(0, j - (distance < 3 ? 2 : 0))]
-        c.fillRect(px, py, size, size)
-      }
+  // Split each terminal row into two half-block rows. Drawing the cells
+  // directly keeps the shape independent of the host's font and line spacing.
+  const mask = rows.flatMap(row => ['▀', '▄'].map(half =>
+    Array.from(row, block => block === '█' || block === half)))
+  const width = Math.max(...rows.map(row => row.length))
+  const rand = randomSeed(341)
+  const pixels = []
+  for (const [y, row] of mask.entries()) {
+    for (let x = 0; x < row.length; x++) {
+      if (!row[x]) continue
+      const edge = !row[x - 1] || !row[x + 1] || !mask[y - 1]?.[x] || !mask[y + 1]?.[x]
+      pixels.push({ x, y, glint: rand() > .985 && edge })
     }
-    offset += columns + 1
   }
-  c.globalAlpha = 1
+  return { width, height: mask.length, pixels, lift: new Float64Array(width) }
+})()
+
+function logoType(c, t, handoff) {
+  const { width, height, pixels, lift } = wordmark
+  const cell = 332 / width
+  const sweep = (t * 15) % 122 - 21
+  for (let x = 0; x < lift.length; x++) lift[x] = .208 * Math.sin(x * .115 - t * 1.41)
+
+  c.save()
+  c.globalAlpha = smooth(handoff / .81)
+  c.scale(cell, cell * .887)
+  const ivory = c.createLinearGradient(0, 0, 0, height)
+  ivory.addColorStop(0, '#fffef4')
+  ivory.addColorStop(.66, '#fff1d9')
+  ivory.addColorStop(1, '#f9c9a7')
+  for (const { x, y, glint } of pixels) {
+    const distance = Math.abs(x - y * .36 - sweep)
+    const top = y + lift[x]
+    c.fillStyle = distance < .76 ? '#ffffff' : ivory
+    // Overlap adjacent cells slightly to avoid seams at fractional scales.
+    c.fillRect(x, top, 1.045, 1.065)
+    if (glint && distance < 3.8) {
+      c.fillRect(x - .9, top + .34, 2.7, .23)
+      c.fillRect(x + .28, top - 1, .24, 3)
+    }
+  }
+  c.restore()
 }
 
 function taskLayout(w, h, t, scene) {
@@ -259,7 +304,7 @@ function tasks(c, t, scene, data, layout) {
   c.save()
   c.translate(x, top)
   c.scale(zoom, zoom)
-  logoType(c, 0, 0, 6.8, t, scene.handoff)
+  logoType(c, t, scene.handoff)
   c.globalAlpha = reveal
   text(c, countLabel(data).toUpperCase(), 367, 28, 20, '#ffd592', 'left', 700)
   if (total > 1) {
