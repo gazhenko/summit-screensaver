@@ -38,7 +38,10 @@ if (window.chrome?.webview) {
 }
 
 function frame(now) {
-  if (!sample.loading && now - lastFrame >= 1000 / (scene === 'flight' ? 20 : 15) - 1) {
+  const due = scene === 'flight'
+    ? flight.time(now / 1000) !== flight.time(lastFrame / 1000)
+    : now - lastFrame >= 1000 / 15 - 1
+  if (!sample.loading && due) {
     lastFrame = now
     c.save()
     c.setTransform(scale, 0, 0, scale, 0, 0)

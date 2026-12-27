@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 · 2026-12-27
+
+- Flight advances in ten discrete steps per second at its original travel speed.
+- The sky, ridges, trees, reflections and cabins now share one square pixel grid. The lettering and graph positions snap to the same grid while task names stay sharp.
+- CPU, memory and GPU traces use stepped pixels and keep their one-second sampling interval. Classic keeps its original animation.
+
 ## 1.1.0 · 2026-12-27
 
 - Fly through the valley on a continuous 3D route over the lake. Watch the pines, lit cabins and reflected peaks pass by.
