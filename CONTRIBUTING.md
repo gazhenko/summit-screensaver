@@ -1,6 +1,6 @@
 # Contributing to Summit
 
-For a bug or feature, [open an issue](https://github.com/gazhenko/summit-screensaver/issues/new/choose) with one reproducible example. Please discuss major changes before starting a large patch. Use a branch on your fork, include tests for behavior changes and explain how you verified the result.
+For a bug or feature, [open an issue](https://github.com/gazhenko/summit-screensaver/issues/new/choose) with one reproducible example. Please follow our [community guidelines](CODE_OF_CONDUCT.md) and discuss major changes before starting a large patch. Use a branch on your fork, include tests for behavior changes and explain how you verified the result.
 
 ## Build from source
 

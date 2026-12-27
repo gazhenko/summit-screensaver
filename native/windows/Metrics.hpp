@@ -22,7 +22,7 @@ class Monitor {
         if (!GetSystemTimes(&idle, &kernel, &user)) return -1;
         const auto total = ticks(kernel) + ticks(user);
         const auto elapsed = total - lastTotal;
-        const auto result = lastTotal ? percent(double(elapsed) - (ticks(idle) - lastIdle), elapsed) : -1;
+        const auto result = lastTotal ? percent(double(elapsed) - double(ticks(idle) - lastIdle), double(elapsed)) : -1;
         lastTotal = total;
         lastIdle = ticks(idle);
         return result;
@@ -31,7 +31,7 @@ class Monitor {
     static int memory() {
         MEMORYSTATUSEX state{sizeof(state)};
         if (!GlobalMemoryStatusEx(&state)) return -1;
-        return percent(state.ullTotalPhys - state.ullAvailPhys, state.ullTotalPhys);
+        return percent(double(state.ullTotalPhys - state.ullAvailPhys), double(state.ullTotalPhys));
     }
 
     int gpu() {
