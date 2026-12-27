@@ -107,6 +107,25 @@ test('history fills from the tip, spans the full width at six seconds, then roll
   assert.equal(series(points, 30).points[15].x, -300)
 })
 
+test('new CPU, memory and GPU samples keep the same marker size and brightness', () => {
+  const metrics = [0, 52, 100]
+  const data = { metrics, history: [{ time: 1, metrics }] }
+  function paint(t) {
+    const layout = scene.chartLayout(1440, 810, t)
+    const marks = []
+    const c = {
+      save() {}, restore() {}, translate() {}, fillText() {},
+      createRadialGradient() { assert.fail('metric markers must not bloom') },
+      fillRect(...rect) { marks.push([this.fillStyle, this.globalAlpha, ...rect]) }
+    }
+    metrics.forEach((_, i) => scene.chartLabel(c, layout, i, scene.traceSeries(data, i, t, layout)))
+    return marks
+  }
+  // Compare local paint commands so the markers can still move with the data.
+  const settled = paint(1.95)
+  for (const t of [1, 1.1, 1.35, 1.6]) assert.deepEqual(paint(t), settled)
+})
+
 test('each trace wraps at the edge and its two labels follow the moving tip', () => {
   const w = 1440, h = 810, t = 10.16
   const history = Array.from({ length: 11 }, (_, time) => ({

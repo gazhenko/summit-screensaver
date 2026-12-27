@@ -335,16 +335,16 @@ function traceSeries(data, i, t, layout) {
     last = reading
   }
   if (last && Number.isFinite(value)) points.push({ x: 0, y, move: false })
-  return { points, y, value, age, x: layout.heads[i], ink: metricColors[i] }
+  return { points, y, value, x: layout.heads[i], ink: metricColors[i] }
 }
 
-function drawTraces(c, w, t, { length }, lines) {
+function drawTraces(c, w, { length }, lines) {
   c.save()
   c.lineJoin = 'round'
   c.lineCap = 'round'
+  c.lineWidth = 2.8
   for (let pass = 0; pass < 2; pass++) {
-    // Interleave short highlights where traces coincide. The dashes on a
-    // flat line line up in screen coordinates even as the stars move apart.
+    // Keep interleaved colors on overlapping traces fixed in screen space.
     if (pass) c.setLineDash([20, 46])
     lines.forEach(({ x, points, ink }, i) => {
       if (!points.length) return
@@ -363,14 +363,7 @@ function drawTraces(c, w, t, { length }, lines) {
           if (point.move) c.moveTo(point.x, point.y)
           else c.lineTo(point.x, point.y)
         }
-        if (pass) c.lineDashOffset = origin + points[0].x + t * 36 + i * 22
-        else {
-          c.lineWidth = 10
-          c.globalAlpha = .13
-          c.stroke()
-          c.globalAlpha = 1
-        }
-        c.lineWidth = 2.8
+        if (pass) c.lineDashOffset = origin + points[0].x + i * 22
         c.stroke()
         c.restore()
       }
@@ -379,26 +372,17 @@ function drawTraces(c, w, t, { length }, lines) {
   c.restore()
 }
 
-function beacon(c, ink, age) {
+function beacon(c, ink) {
   const p = 3.2
-  const flare = 1 - smooth(age * 1.45)
-  halo(c, 0, 0, 16 + 10 * flare, ink + 'ac')
   c.fillStyle = ink
   c.fillRect(-1.5 * p, -1.5 * p, 3 * p, 3 * p)
   c.fillRect(-2.5 * p, -p / 2, 5 * p, p)
   c.fillRect(-p / 2, -2.5 * p, p, 5 * p)
-  if (flare) {
-    const distance = (4 + age * 6) * p
-    c.globalAlpha = flare
-    c.fillRect(-p / 2, -distance, p, p)
-    c.fillRect(distance, -p / 2, p, p)
-    c.globalAlpha = 1
-  }
   c.fillStyle = '#fffae0'
   c.fillRect(-p / 2, -p / 2, p, p)
 }
 
-function chartLabel(c, { size, percentageY, nameY }, i, { x, y, value, age, ink }) {
+function chartLabel(c, { size, percentageY, nameY }, i, { x, y, value, ink }) {
   c.save()
   c.translate(x, y)
   c.fillStyle = '#090b1d'
@@ -409,7 +393,7 @@ function chartLabel(c, { size, percentageY, nameY }, i, { x, y, value, age, ink 
     c.fillRect(-half - spread, percentageY - 14 * size - spread, 2 * (half + spread), 50 * size + 2 * spread)
   }
   c.globalAlpha = 1
-  if (Number.isFinite(value)) beacon(c, ink, age)
+  if (Number.isFinite(value)) beacon(c, ink)
   text(c, percent(value), 0, percentageY, 24 * size, '#fff4e4', 'center', 700)
   text(c, units[i], 0, nameY, 18 * size, ink, 'center', 700)
   c.restore()
@@ -418,7 +402,7 @@ function chartLabel(c, { size, percentageY, nameY }, i, { x, y, value, age, ink 
 function charts(c, w, h, t, data) {
   const layout = chartLayout(w, h, t)
   const lines = units.map((_, i) => traceSeries(data, i, t, layout))
-  drawTraces(c, w, t, layout, lines)
+  drawTraces(c, w, layout, lines)
   lines.forEach((line, i) => chartLabel(c, layout, i, line))
 }
 

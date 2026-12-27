@@ -19,7 +19,7 @@ Verify live activity and CPU, memory and GPU readings without printing my titles
 Tell me what changed, any unavailable readings and how to undo the installation.
 ```
 
-[![Flight over an alpine lake at sunset. Two sample tasks float above the forest. Three lines span the lake with CPU, memory and GPU percentages under glowing stars.](assets/summit.png)](https://gazhenko.dev/summit-screensaver/?scene=flight)
+[![Flight over an alpine lake at sunset. Two sample tasks float above the forest. Three lines span the lake with CPU, memory and GPU percentages below small stars.](assets/summit.png)](https://gazhenko.dev/summit-screensaver/?scene=flight)
 
 Try [**Flight**](https://gazhenko.dev/summit-screensaver/?scene=flight) for a slow trip through the 3D valley or [**Classic**](https://gazhenko.dev/summit-screensaver/?scene=classic) for the original view from the ridge. Both previews use fictional tasks and readings.
 
