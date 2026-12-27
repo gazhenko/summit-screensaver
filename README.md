@@ -19,7 +19,7 @@ Verify live activity and CPU, memory and GPU readings without printing my titles
 Tell me what changed, any unavailable readings and how to undo the installation.
 ```
 
-[![Flight approaches a lantern-lit cabin between pine forests at sunset. Two sample tasks and live-style CPU, memory and GPU graphs float over the lake.](assets/summit.png)](https://gazhenko.dev/summit-screensaver/?scene=flight)
+[![Flight over an alpine lake at sunset. Two sample tasks float above the forest. Three lines span the lake with CPU, memory and GPU percentages under glowing stars.](assets/summit.png)](https://gazhenko.dev/summit-screensaver/?scene=flight)
 
 Try [**Flight**](https://gazhenko.dev/summit-screensaver/?scene=flight) for a slow trip through the 3D valley or [**Classic**](https://gazhenko.dev/summit-screensaver/?scene=classic) for the original view from the ridge. Both previews use fictional tasks and readings.
 
@@ -44,8 +44,8 @@ Flight is the default. The camera moves in ten pixel steps per second past woode
 ## While you’re away
 
 - **See what’s moving.** Each active thread gets a title, provider, project, action and elapsed time. Pairs rotate every ten seconds, including delegated work and background monitors.
-- **Follow the load.** Three graphs trace the last 30 seconds of utilization. Live history fills one reading at a time. A dash marks a sensor that’s unavailable.
-- **Watch the light change.** The OMARCHY lettering ripples, shooting stars cross the sky and the sun dips behind the ridge. Task rows change sides and the graphs drift independently.
+- **Follow the load.** Three lines stretch across the lake in both scenes. A star marks each new reading, with the percentage and sensor name just below. Follow a line to the left for up to 30 seconds of history. It wraps around at the edge. A dash means the sensor is unavailable.
+- **Watch the light change.** The OMARCHY lettering ripples, shooting stars cross the sky and the sun dips behind the ridge. Task rows change sides and the labels drift even when readings stay flat.
 - **Come back with a keypress.** Dismiss Summit with a key, mouse movement or click. Your desktop controls locking, sign-in and sleep.
 
 ## Privacy

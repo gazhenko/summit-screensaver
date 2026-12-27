@@ -16,7 +16,9 @@ Summit ignores conversation bodies and tool output. The installed player loads i
 
 ## System readings
 
-The graphs cover the last 30 seconds. Each desktop samples about once per second while visible, with no invented values for gaps. The first CPU sample may need a second reading to establish a baseline. A dash indicates that a counter is unavailable. GPU utilization is different from video memory usage.
+Each desktop samples about once per second while visible. The lines share a 0–100% scale. Each star shows the latest reading for one sensor. The stars drift separately so their labels stay apart. Read the history leftward from each star, continuing at the right edge. The same horizontal position on different lines can represent different times.
+
+The visible time span grows from six seconds to a rolling 30 seconds as readings arrive. Missing readings leave gaps. A dash replaces the percentage when a counter is unavailable or the feed has been silent for more than 2.5 seconds. The first CPU sample may need a second reading to establish a baseline. GPU utilization is different from video memory usage.
 
 | Source | CPU | Memory | GPU |
 | --- | --- | --- | --- |

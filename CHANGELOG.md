@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 · 2026-12-27
+
+- CPU, memory and GPU now draw three full-width lines along the bottom of Flight and Classic. A small star pulses with each new reading. The percentage and sensor name move together below it.
+- The stars drift apart horizontally so labels stay readable when values match. Coincident lines alternate colors along their shared path.
+- History wraps at the edges and grows to a rolling 30 seconds. Missing readings leave gaps. A stopped feed clears the live percentages after 2.5 seconds.
+
 ## 1.1.1 · 2026-12-27
 
 - Flight advances in ten discrete steps per second at its original travel speed.

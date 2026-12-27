@@ -22,8 +22,8 @@ function canvas(width, height) {
 }
 const sources = ['graphics', 'summit', 'flight'].map(name =>
   readFileSync(join(__dirname, '../src', name + '.js'), 'utf8')).join('\n;\n')
-const { flight, summitViewport, chartLayout, pixelTrace } = compileFunction(
-  sources + '\nreturn { flight, summitViewport, chartLayout, pixelTrace }', ['document'])({ createElement: () => canvas() })
+const { flight, summitViewport, chartLayout, charts } = compileFunction(
+  sources + '\nreturn { flight, summitViewport, chartLayout, charts }', ['document'])({ createElement: () => canvas() })
 
 const onGrid = (value, unit) => Math.abs(value / unit - Math.round(value / unit)) < 1e-8
 
@@ -50,14 +50,14 @@ test('Flight shares one square pixel grid across the sky, task rows and chart po
     assert.ok(cols * pitch >= width && cols * pitch < width + pitch)
     assert.ok(rows * pitch >= height && rows * pitch < height + pitch)
     for (let t = 0; t < 320; t += .25) {
-      const { scene, view, layout } = flight.compose(w, h, t, unit)
+      const { view, layout } = flight.compose(w, h, t, unit)
       assert.ok([view.sunX, view.sunY, view.horizon, view.radius, layout.x, layout.top].every(v => onGrid(v, unit)))
-      for (let i = 0; i < 3; i++) {
-        const graph = chartLayout(w, h, t, scene, i)
-        assert.ok([graph.x, graph.y, graph.width].every(v => onGrid(v, unit)))
-        assert.ok(graph.x > 0 && graph.x + graph.width + 2 * unit < w)
-        assert.ok(graph.y + 48 < h)
-      }
+      const graph = chartLayout(w, h, t, unit)
+      assert.equal(graph.cols, cols)
+      assert.ok(graph.heads.every(Number.isInteger))
+      assert.ok([graph.base, graph.nameY, graph.percentageY].every(v => onGrid(v, unit)))
+      assert.ok(graph.base - graph.rows * unit > view.horizon)
+      assert.ok(graph.base + graph.nameY + 18 < h)
       const right = layout.x + layout.width * layout.zoom
       const bottom = layout.top + 273 * layout.zoom
       const dx = Math.max(0, layout.x - view.sunX, view.sunX - right)
@@ -91,15 +91,63 @@ test('the flight projects real depth and reflections, reuses its buffers and can
   assert.deepEqual(frame.pixels, first)
 })
 
-test('pixel chart segments snap to whole cells and preserve gaps in the sample history', () => {
-  const c = canvas().getContext()
-  const columns = new Set()
-  c.fillRect = (x, y, w, h) => {
-    assert.ok([x, y, w, h].every(v => onGrid(v, 3)))
-    assert.ok(x >= 0 && x <= 180 && w === 3 && h >= 0)
-    if (c.fillStyle === '#fff') columns.add(x)
+test('each metric wraps across both edges and its percentage and name stay below the latest point', () => {
+  const c = canvas(1440, 810).getContext()
+  const cache = {}
+  const grid = 3
+  const layout = chartLayout(1440, 810, 30, grid)
+  const labels = []
+  let origin
+  c.translate = (x, y) => { origin = { x, y } }
+  c.fillText = (title, x, y) => labels.push([title, x + origin.x, y + origin.y])
+  c.fillRect = (...rect) => assert.ok(rect.every(n => onGrid(n, grid)))
+  const draw = (metrics, t = 30) => {
+    labels.length = 0
+    const history = Array.from({ length: 31 }, (_, time) => ({ time, metrics }))
+    charts(c, 1440, 810, t, cache, { grid }, { metrics, history })
+    return cache.flightTrace.image
   }
-  const points = [[-1, 50], [1, 80], [2, null], [3, 46], [4, 45], [28, 11], [29, 64]]
-  pixelTrace(c, points.map(([time, value]) => ({ time, metrics: [value] })), 0, 30, 180, 54, '#fff', 3)
-  assert.deepEqual([...columns], [0, 3, 6, 18, 21, 24, 168, 171, 174, 177, 180])
+  const names = ['CPU', 'MEM', 'GPU']
+  for (let i = 0; i < 3; i++) {
+    const metrics = [null, null, null]
+    for (const value of [0, 37, 100]) {
+      metrics[i] = value
+      const image = draw(metrics)
+      const row = layout.rows - Math.round(layout.rows * value / 100)
+      const alpha = x => image.data[4 * (row * layout.cols + x) + 3]
+      const head = layout.heads[i]
+      assert.ok(alpha(0) && alpha(layout.cols - 1) && alpha(head))
+      assert.equal(alpha(head + 1), 0)
+      const x = (head + .5) * grid
+      const y = layout.base - (layout.rows - row) * grid
+      assert.deepEqual(labels[i * 2], [value + '%', x, y + layout.percentageY])
+      assert.deepEqual(labels[i * 2 + 1], [names[i], x, y + layout.nameY])
+    }
+  }
+  draw([80, 20, 10], 33)
+  assert.deepEqual(labels.map(([label]) => label), ['—', 'CPU', '—', 'MEM', '—', 'GPU'])
+})
+
+test('coincident traces retain all three colours and clear the shared buffer on signal loss', () => {
+  const c = canvas(1440, 810).getContext()
+  const cache = {}
+  const grid = 3
+  const layout = chartLayout(1440, 810, 30, grid)
+  const draw = metrics => {
+    const history = Array.from({ length: 31 }, (_, time) => ({ time, metrics }))
+    charts(c, 1440, 810, 30, cache, { grid }, { metrics, history })
+    return cache.flightTrace.image
+  }
+  const image = draw([50, 50, 50])
+  const colors = new Set()
+  const row = layout.rows - Math.round(layout.rows / 2)
+  for (let col = 0; col < layout.cols; col++) {
+    const k = 4 * (row * layout.cols + col)
+    const [r, g, b, a] = image.data.subarray(k, k + 4)
+    assert.ok(a > 0)
+    colors.add(b > r ? 'violet' : b > g ? 'rose' : 'amber')
+  }
+  assert.deepEqual(colors, new Set(['amber', 'rose', 'violet']))
+  assert.equal(draw([null, null, null]), image)
+  assert.ok(image.data.every(v => !v))
 })

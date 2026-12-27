@@ -434,7 +434,7 @@ const flight = (() => {
     c.imageSmoothingEnabled = false
     c.drawImage(stage, 0, 0, cols * unit, rows * unit)
     tasks(c, t, scene, data, layout)
-    charts(c, w, h, t, scene, data)
+    charts(c, w, h, t, cache, scene, data)
   }
 
   return { draw, camera, compose, grid, time }

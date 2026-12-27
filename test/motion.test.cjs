@@ -33,7 +33,8 @@ test('explicit demo mode supplies a repeatable trace at one-second intervals', (
 
 test('moving labels clear the sun and all three traces stay on screen throughout day and dusk', () => {
   for (const [width, height] of [[3440, 1440], [1920, 1080], [1024, 768], [800, 800], [760, 1020], [390, 844]]) {
-    const { w, h } = scene.summitViewport(width, height)
+    const { w, h, scale } = scene.summitViewport(width, height)
+    const grid = Math.max(1, Math.round(2.2 * scale)) / scale
     const positions = []
     for (let t = 0; t < 120; t += .25) {
       const view = scene.scenery(w, h, t)
@@ -45,13 +46,16 @@ test('moving labels clear the sun and all three traces stay on screen throughout
       const dy = Math.max(pos.top - view.sunY, view.sunY - bottom, 0)
       assert.ok(Math.hypot(dx, dy) > view.radius)
       const group = [[pos.x, pos.top]]
+      const chart = scene.chartLayout(w, h, t, grid)
+      assert.ok(chart.base - chart.rows * grid > view.horizon)
+      assert.ok(chart.base + chart.nameY + 18 < h)
+      const half = 54 * chart.size
       let edge = 0
-      for (let i = 0; i < 3; i++) {
-        const chart = scene.chartLayout(w, h, t, view, i)
-        assert.ok(chart.x > edge && chart.y - 50 > view.horizon && chart.y + 48 < h)
-        edge = chart.x + chart.width + 15
-        assert.ok(edge < w)
-        group.push([chart.x, chart.y])
+      for (const head of chart.heads) {
+        const center = (head + .5) * grid
+        assert.ok(center - half > edge && center + half < w)
+        edge = center + half
+        group.push([center, chart.base])
       }
       positions.push(group)
     }
@@ -63,4 +67,28 @@ test('moving labels clear the sun and all three traces stay on screen throughout
       })
     }
   }
+})
+
+test('traces connect real arrivals, break on unavailable sensors and expire after a delay', () => {
+  const line = new Int16Array(61)
+  const points = [[-1, 50], [1, 80], [2, null], [3, 46], [4, 45], [28, 11], [29, 64]]
+  const history = points.map(([time, value]) => ({ time, metrics: [value] }))
+  scene.traceColumns(line, history, 0, 30, 100)
+  assert.deepEqual([...line.keys()].filter(k => line[k] >= 0), [0, 1, 2, 6, 7, 8, 56, 57, 58, 59, 60])
+  assert.equal(line[0], 65)
+  assert.equal(line.at(-1), 64)
+  scene.traceColumns(line, history, 0, 32, 100)
+  assert.equal(line.at(-1), -1)
+  scene.traceColumns(line, [], 0, 32, 100)
+  assert.ok(line.every(v => v === -1))
+})
+
+test('a single real sample starts at the tip, then six seconds of samples span the chart', () => {
+  const line = new Int16Array(121)
+  const history = Array.from({ length: 7 }, (_, time) => ({ time, metrics: [time * 10] }))
+  scene.traceColumns(line, history.slice(0, 1), 0, 0, 100)
+  assert.ok(line.slice(0, -1).every(v => v === -1))
+  assert.equal(line.at(-1), 0)
+  scene.traceColumns(line, history, 0, 6, 100)
+  assert.ok(line.every((v, k) => v === Math.round(k / 2)))
 })
