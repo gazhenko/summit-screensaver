@@ -18,15 +18,21 @@ Summit ignores conversation bodies and tool output. The installed player loads i
 
 Each desktop samples about once per second while visible. The lines share a 0–100% scale. Each percentage updates as soon as its reading arrives. The star and its label glide to the new height over a fraction of a second. The stars drift separately so their labels stay apart. Read the history leftward from each star, continuing at the right edge. The same horizontal position on different lines can represent different times.
 
-The visible time span grows from six seconds to a rolling 30 seconds as readings arrive. Missing readings leave gaps. A dash replaces the percentage when a counter is unavailable or the feed has been silent for more than 2.5 seconds. The first CPU sample may need a second reading to establish a baseline. GPU utilization is different from video memory usage.
+The visible time span grows from six seconds to a rolling 30 seconds as readings arrive. Missing readings leave gaps. A dash replaces the percentage when a counter is unavailable or the feed has been silent for more than 2.5 seconds. CPU and Intel Xe readings need two samples to establish a rate. GPU utilization is different from video memory usage.
 
 | Source | CPU | Memory | GPU |
 | --- | --- | --- | --- |
-| Omarchy | Busy time from changes in `/proc/stat` | Total minus `MemAvailable` | Highest reported utilization from NVIDIA’s `nvidia-smi`, falling back to DRM `gpu_busy_percent` |
+| Omarchy | Busy time from changes in `/proc/stat` | Total minus `MemAvailable` | NVIDIA’s `nvidia-smi`, then DRM `gpu_busy_percent`, then the busiest Intel Xe engine class |
 | macOS | Mach host CPU tick deltas | Active, wired and compressed memory as a share of physical RAM | IOKit accelerator utilization when exported by the driver |
 | Windows | Busy time from `GetSystemTimes` | Used physical memory from `GlobalMemoryStatusEx` | Busiest GPU engine across adapters, summing its per-process counters |
 
 These definitions vary across operating systems. Small differences from Activity Monitor or Task Manager are expected. On Windows systems with more than 64 logical processors, CPU readings may cover only the calling thread’s processor group.
+
+### Intel Xe on Omarchy
+
+Summit uses the Linux kernel’s [DRM client counters](https://docs.kernel.org/gpu/drm-usage-stats.html) for Xe devices. It checks device numbers for the current user's open descriptors and reads `/proc/<pid>/fdinfo/<fd>` for matching GPU handles. Only the resulting percentage goes to the renderer.
+
+For each engine class, Summit divides the change in busy cycles by the change in total cycles and accounts for the number of engines in the class. It adds contributions from distinct clients on the same GPU, counting shared handles once. The graph shows the busiest class across devices. Work from other users, inaccessible clients or clients that exit between samples can be missing. A measured idle interval reads 0%. Without comparable counters the graph shows a gap.
 
 ## Limits
 

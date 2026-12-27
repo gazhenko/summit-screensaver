@@ -8,6 +8,8 @@ const { promisify } = require('node:util')
 
 const run = promisify(execFile)
 const { agentsFromRows } = require('./activity.js')
+const { createXeSampler } = require('./xe.cjs')
+const xeUsage = createXeSampler()
 const activeRuns = readFileSync(join(__dirname, 'activity.sql'), 'utf8')
 
 function readAgents(hideNames, home = process.env.T3CODE_HOME || join(homedir(), '.t3')) {
@@ -41,20 +43,31 @@ function memoryUsage() {
   return total && Number.isFinite(free) ? Math.round(100 * (1 - free / total)) : null
 }
 
+const validPercent = value => /^\d+$/.test(value) && Number(value) <= 100
+
 async function gpuUsage() {
   try {
     const { stdout } = await run('nvidia-smi', ['--query-gpu=utilization.gpu', '--format=csv,noheader,nounits'], { timeout: 1400 })
-    const values = stdout.trim().split(/\s+/).filter(v => /^\d+$/.test(v)).map(Number)
+    const values = stdout.trim().split(/\s+/).filter(validPercent).map(Number)
     if (values.length) return Math.max(...values)
   } catch { /* Some machines only expose DRM counters. */ }
   try {
     const values = []
     for (const card of readdirSync('/sys/class/drm').filter(name => /^card\d+$/.test(name))) {
-      try { values.push(Number(read('/sys/class/drm/' + card + '/device/gpu_busy_percent'))) } catch {}
+      try {
+        const value = read('/sys/class/drm/' + card + '/device/gpu_busy_percent').trim()
+        if (validPercent(value)) values.push(Number(value))
+      } catch {}
     }
     if (values.length) return Math.max(...values)
   } catch {}
-  return null
+  return xeUsage()
+}
+
+// Both counters need two samples, including for the one-shot --check.
+function primeMetrics() {
+  cpuUsage()
+  xeUsage()
 }
 
 async function snapshot(hideNames = false) {
@@ -64,4 +77,4 @@ async function snapshot(hideNames = false) {
   return { agents, metrics }
 }
 
-module.exports = { snapshot, cpuUsage, readAgents }
+module.exports = { snapshot, primeMetrics, cpuUsage, readAgents }

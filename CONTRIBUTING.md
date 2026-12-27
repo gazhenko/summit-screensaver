@@ -34,7 +34,7 @@ Use an x64 Visual Studio developer PowerShell with the C++ desktop tools, a Wind
 | `src/graphics.js`, `src/summit.js`, `src/player.js` | Classic landscape, shared lettering and graphs, sample events and scene selection |
 | `src/flight.js` | Flight camera, terrain, trees, voxel cabins, reflections and depth buffers |
 | `src/demo.js`, `site/` | Explicit sample data and the interactive website |
-| `src/overlay.cpp`, `src/run.cjs`, `src/feed.cjs` | Qt Wayland layers, Omarchy handoff and Linux counters |
+| `src/overlay.cpp`, `src/run.cjs`, `src/feed.cjs`, `src/xe.cjs` | Qt Wayland layers, Omarchy handoff and Linux counters |
 | `native/feed.hpp`, `scripts/embed.cjs` | Shared SQLite reader and offline page generation for Mac and Windows |
 | `native/mac/`, `native/windows/` | AppKit and Win32 hosts, installation controls and system metrics |
 

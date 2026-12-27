@@ -22,7 +22,7 @@ You can also verify the GitHub build provenance with `gh attestation verify FILE
 
 ## Omarchy
 
-Use an x86-64 Omarchy Wayland session with Omarchy Shell, Qt 6 WebEngine, Qt Wayland, LayerShellQt, and a system Node.js with built-in SQLite. The release targets current Arch libraries. Check the matching packages with `pacman -Q qt6-webengine qt6-wayland layer-shell-qt nodejs`. NVIDIA readings use `nvidia-smi` when available.
+Use an x86-64 Omarchy Wayland session with Omarchy Shell, Qt 6 WebEngine, Qt Wayland, LayerShellQt, and a system Node.js with built-in SQLite. The release targets current Arch libraries. Check the matching packages with `pacman -Q qt6-webengine qt6-wayland layer-shell-qt nodejs`. NVIDIA readings use `nvidia-smi` when available. [Intel Xe readings](DATA.md#intel-xe-on-omarchy) use the kernel's built-in counters without extra tools or administrator privileges.
 
 Extract the verified archive as your regular user. You can run the demo before installing.
 

@@ -3,7 +3,7 @@
 const { join } = require('node:path')
 const { execFile, spawn } = require('node:child_process')
 const { promisify } = require('node:util')
-const { snapshot, cpuUsage } = require('./feed.cjs')
+const { snapshot, primeMetrics } = require('./feed.cjs')
 
 const exec = promisify(execFile)
 const args = process.argv.slice(2)
@@ -25,7 +25,7 @@ async function shell(target, method) {
 }
 
 async function run() {
-  if (!demo) cpuUsage()
+  if (!demo) primeMetrics()
   const [locked, idle] = await Promise.all([shell('lock', 'isLocked'), shell('idle', 'status')])
   if (check) {
     await new Promise(resolve => setTimeout(resolve, 150))

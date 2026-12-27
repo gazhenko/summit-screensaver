@@ -1,6 +1,6 @@
 CXX ?= g++
 CXXFLAGS ?= -O2 -Wall -Wextra
-ASSETS = launch run.cjs feed.cjs activity.js activity.sql demo.js index.html player.js graphics.js summit.js flight.js summit.css
+ASSETS = launch run.cjs feed.cjs xe.cjs activity.js activity.sql demo.js index.html player.js graphics.js summit.js flight.js summit.css
 
 .PHONY: all install uninstall check test clean
 all: build/overlay $(addprefix build/,$(ASSETS))
