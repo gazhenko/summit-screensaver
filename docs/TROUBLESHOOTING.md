@@ -1,0 +1,20 @@
+# Troubleshooting
+
+Run the title-free check for your platform from the [installation guide](INSTALL.md). If a preview fails, start with sample tasks to distinguish a display problem from a data problem.
+
+| Symptom | What to check |
+| --- | --- |
+| **T3 unavailable** | Open T3 Code on this computer. Verify that the current account can read the [v2 database](DATA.md) and that the saver sees the correct T3 home. A missing or changed schema can also produce this message. |
+| **No active agents** | Start a local T3 task and launch the live view. Completed, archived and deleted work is omitted. |
+| Names are replaced by numbers | Check the saved privacy option. On Omarchy, run `summit-screensaver --privacy status`. |
+| GPU shows a dash | Check that the installed driver exports a utilization counter. Some hardware and virtual machines have none. Summit keeps the other graphs running. |
+| A graph starts empty | Live samples accumulate for 30 seconds. A gap reflects a missing sample. |
+| The usual lock screen appears first | The desktop can lock or sleep before the selected idle interval. Check both settings and keep your sign-in requirement enabled. |
+| Omarchy still shows the packaged saver | Run `bash -lc 'command -v omarchy-launch-screensaver'`. The login path must put `~/.local/bin` first. Try **System → Screensaver**. The `omarchy launch screensaver` router can call the original directly. |
+| Omarchy never starts automatically | Inspect `omarchy-shell idle status` for Stay Awake, active app inhibitors and timers. Confirm the screensaver toggle is enabled and the desktop shell is running. |
+| Omarchy reports a missing library | From the extracted folder, run `ldd build/overlay`. Check Qt WebEngine, Qt Wayland and LayerShellQt packages or rebuild with `make` against your installed libraries. |
+| No window appears after opening the Mac app | Look for the mountain icon in the menu bar. Choose **Start Summit Now**. If automatic start is disabled, check **Start After**. |
+| Windows opens a blank preview | Check the Evergreen WebView2 Runtime, close other previews, then open **Summit.exe** and choose **Sample tasks**. A managed account can restrict screen saver changes. |
+| A downloaded app is blocked | Verify the artifact and review its signing status. Use the source build where appropriate. Leave operating-system security controls in place. |
+
+For a bug, [open an issue](https://github.com/gazhenko/summit-screensaver/issues/new/choose) with the Summit and T3 versions, OS, display sizes, steps and sanitized check output. Use fictional tasks in screenshots. Report security problems [privately](../SECURITY.md).

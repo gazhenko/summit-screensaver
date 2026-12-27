@@ -1,0 +1,32 @@
+name: Bug report
+description: Report a problem with installation, graphics or live data.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Use fictional data. Keep private titles, T3 databases, chat logs and credentials out of public reports.
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where did it happen?
+      options: [Omarchy, macOS, Windows, Browser demo]
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Summit version, OS version, T3 Code version
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Include what you expected, what happened and whether sample mode works.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Additional details
+      description: Display sizes, GPU model or sanitized diagnostic output, if relevant.

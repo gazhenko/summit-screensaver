@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="1024" height="1024" aria-label="Pixel mountains beneath a striped sunset" role="img">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#151530"/><stop offset=".48" stop-color="#542e62"/><stop offset=".68" stop-color="#d56b89"/><stop offset="1" stop-color="#201f45"/>
+    </linearGradient>
+    <linearGradient id="sunset" x2="0" y2="1">
+      <stop stop-color="#fff0b1"/><stop offset="1" stop-color="#ff646f"/>
+    </linearGradient>
+    <clipPath id="mask"><rect x="5" y="5" width="118" height="118" rx="28"/></clipPath>
+    <clipPath id="disc"><circle cx="78" cy="54" r="31"/></clipPath>
+  </defs>
+  <g clip-path="url(#mask)">
+    <path fill="url(#dusk)" d="M0 0h128v128H0z"/>
+    <path fill="url(#sunset)" clip-path="url(#disc)" d="M40 20h76v23H40zm0 25h76v6H40zm0 9h76v5H40zm0 8h76v4H40zm0 8h76v3H40zm0 7h76v2H40z"/>
+    <path fill="#ffdcba" d="M28 24h2v10h-2zm-4 4h10v2H24zm18-11h2v2h-2zm65 7h3v3h-3zM19 49h2v2h-2z"/>
+    <path fill="#6b416e" d="M0 65h14v-5h7v5h7v4h8v6h25v-6h7v-6h7v-5h7v6h6v5h7v6h7v-5h5v-4h6v-6h8v6h9v60H0z"/>
+    <path fill="#262147" d="M0 77h11v-4h8v-5h6v-5h6v-6h6v-6h6v-6h7v6h6v6h5v5h5v6h6v5h7v6h9v6h6v-5h7v-6h6v-5h6v-5h7v-4h8v65H0z"/>
+    <path fill="#ffb18d" d="M31 57h6v-6h6v-6h7v6h6v6h5v5h-8v-5h-6v-4h-4v5h-6v5h-6z"/>
+    <path fill="#100f29" d="M0 73h9v5h8v5h9v3h8v4h10v3h23v4H48v4H35v4h-9v3h94V92h-17v-4h7v-5h10v-5h8v50H0z"/>
+    <path fill="#ff988a" d="M68 90h27v3H68zm7 7h28v3H75zm-15 6h25v2H60z"/>
+    <path fill="#12112a" d="M8 111h120v16H8z"/>
+  </g>
+  <rect fill="none" stroke="#fff" stroke-opacity=".14" x="6" y="6" width="116" height="116" rx="27"/>
+</svg>

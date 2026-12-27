@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest an improvement to Summit.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: Include your platform and a concrete example.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?

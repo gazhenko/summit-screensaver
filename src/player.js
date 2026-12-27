@@ -1,0 +1,58 @@
+'use strict'
+
+const canvas = document.querySelector('canvas')
+const c = canvas.getContext('2d', { alpha: false })
+let sample = { loading: true, agents: [], metrics: [null, null, null] }
+let cache = {}
+const metricHistory = []
+let scale, w, h
+let lastFrame = -1000
+
+function resize() {
+  canvas.width = Math.max(1, Math.round(innerWidth * devicePixelRatio))
+  canvas.height = Math.max(1, Math.round(innerHeight * devicePixelRatio))
+  const frame = summitViewport(canvas.width, canvas.height)
+  scale = frame.scale
+  w = frame.w
+  h = frame.h
+  cache = {}
+  lastFrame = -1000
+}
+
+window.updateSummit = data => {
+  if (data.demo) {
+    metricHistory.length = 0
+    sample = { demo: true }
+  } else if ('rows' in data) {
+    sample = { agents: agentsFromRows(data.rows, data.private), metrics: data.metrics }
+  } else {
+    sample = data
+  }
+  if (!data.demo) recordSample(metricHistory, sample.metrics, performance.now() / 1000)
+}
+
+if (window.chrome?.webview) {
+  window.chrome.webview.addEventListener('message', event => window.updateSummit(event.data))
+}
+
+function frame(now) {
+  if (now - lastFrame >= 1000 / 15 - 1) {
+    lastFrame = now
+    c.save()
+    c.setTransform(scale, 0, 0, scale, 0, 0)
+    const clock = Date.now()
+    const t = now / 1000
+    const active = sample.demo ? demoSample(t, clock) : sample
+    summit({ c, w, h, data: { history: metricHistory, ...active, now: clock }, t, cache })
+    if (!sample.loading && !window.summitReady) {
+      window.summitReady = true
+      window.chrome?.webview?.postMessage('painted')
+      window.webkit?.messageHandlers?.summit?.postMessage('painted')
+    }
+    c.restore()
+  }
+  requestAnimationFrame(frame)
+}
+addEventListener('resize', resize)
+resize()
+requestAnimationFrame(frame)

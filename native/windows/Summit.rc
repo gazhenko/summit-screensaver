@@ -1,0 +1,44 @@
+#include <windows.h>
+#include "Resources.h"
+
+ICON_SUMMIT ICON "assets/icon.ico"
+SETTINGS DIALOGEX 0, 0, 268, 179
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_CAPTION | WS_SYSMENU | WS_POPUP
+CAPTION "Summit"
+FONT 9, "Segoe UI"
+BEGIN
+    ICON ICON_SUMMIT, -1, 12, 12, 26, 26
+    LTEXT "Summit  /  T3 Code", -1, 48, 11, 207, 12
+    LTEXT "Live agent activity, CPU, memory and GPU usage.", -1, 48, 25, 207, 20
+    CONTROL "Hide project and task names", HIDE_NAMES, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 12, 48, 240, 12
+    PUSHBUTTON "Start now", PREVIEW_LIVE, 12, 66, 77, 16
+    PUSHBUTTON "Sample tasks", PREVIEW_DEMO, 95, 66, 77, 16
+    PUSHBUTTON "Windows settings", OPEN_WINDOWS, 178, 66, 78, 16
+    GROUPBOX "Screen saver for this account", -1, 10, 93, 248, 49
+    LTEXT "Keep the current wait time and sign-in settings.", -1, 18, 105, 230, 12
+    PUSHBUTTON "Install or update", INSTALL, 18, 119, 112, 16
+    PUSHBUTTON "Uninstall", REMOVE, 136, 119, 112, 16
+    DEFPUSHBUTTON "Close", IDOK, 181, 151, 75, 16
+END
+
+1 VERSIONINFO
+FILEVERSION SUMMIT_VERSION_COMMAS
+PRODUCTVERSION SUMMIT_VERSION_COMMAS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904b0"
+    BEGIN
+      VALUE "FileDescription", "Summit screen saver"
+      VALUE "FileVersion", SUMMIT_VERSION
+      VALUE "ProductName", "Summit"
+      VALUE "ProductVersion", SUMMIT_VERSION
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0409, 1200
+  END
+END

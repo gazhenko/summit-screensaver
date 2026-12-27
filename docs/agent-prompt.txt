@@ -1,0 +1,7 @@
+Install Summit from https://github.com/gazhenko/summit-screensaver on this computer.
+Read docs/INSTALL.md first. Check my OS, CPU architecture and local T3 Code setup.
+Use the latest stable release, verify its SHA256SUMS and explain any signing warnings.
+Ask whether to hide project and task names and whether to enable automatic start.
+Keep my current lock, password and sleep settings. Preview with sample tasks first.
+Verify live activity and CPU, memory and GPU readings without printing my titles.
+Tell me what changed, any unavailable readings and how to undo the installation.

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a0d20">
+  <meta name="description" content="A pixel-art screensaver for T3 Code. Watch your agents and live system usage over an alpine lake on Omarchy, macOS and Windows.">
+  <meta property="og:title" content="Summit · A screensaver for T3 Code">
+  <meta property="og:description" content="Watch your agents from a mountain lake. Try the interactive sample.">
+  <meta property="og:image" content="https://gazhenko.dev/summit-screensaver/summit.png">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Summit · A screensaver for T3 Code</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="site.css">
+  <script defer src="graphics.js"></script>
+  <script defer src="summit.js"></script>
+  <script defer src="demo.js"></script>
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="icon.svg" alt="" width="39" height="39"> Summit</h1>
+    <span class="subtitle">A screensaver for T3 Code</span>
+    <nav aria-label="Project">
+      <a class="source" href="https://github.com/gazhenko/summit-screensaver">GitHub <span aria-hidden="true">↗</span></a>
+      <button class="agent" data-dialog="instructions"><span class="wide">Give this to your agent</span><span class="narrow">Agent setup</span></button>
+      <button class="primary" data-dialog="install">Download</button>
+    </nav>
+  </header>
+  <main id="scene">
+    <canvas aria-label="Animated mountain sunset with fictional T3 Code sessions and simulated CPU, memory and GPU usage."></canvas>
+    <div class="controls">
+      <span class="label"><i aria-hidden="true"></i>Sample data</span>
+      <span class="spacer"></span>
+      <button type="button" id="privacy" aria-pressed="false">Hide names</button>
+      <button type="button" id="pause" aria-label="Pause animation" title="Pause animation (Space)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path id="symbol" d="M7 5v14m10-14v14"/></svg>
+      </button>
+      <button type="button" id="expand" aria-label="Full screen" title="Full screen (F)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5m0 6v5h-5M4 15v5h5"/></svg>
+      </button>
+    </div>
+    <noscript>Enable JavaScript to try the sample or <a href="https://github.com/gazhenko/summit-screensaver">read the setup guide</a>.</noscript>
+  </main>
+  <dialog id="instructions" aria-labelledby="prompt-title">
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <h2 id="prompt-title">Give this to your agent</h2>
+    <p>Paste this into a coding agent that can set up apps on your computer.</p>
+    <pre tabindex="0" id="prompt">{{PROMPT}}</pre>
+    <div class="actions">
+      <button class="primary" id="copy">Copy prompt</button>
+      <span id="status" role="status"></span>
+    </div>
+  </dialog>
+  <dialog id="install" aria-labelledby="install-title">
+    <form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <h2 id="install-title">Get Summit</h2>
+    <p>Choose your desktop. The saver shows project and task names unless you enable privacy mode.</p>
+    <div class="downloads">
+      <a href="{{RELEASE}}/Summit-Omarchy-x86_64.tar.gz">Omarchy <small>Wayland · x86-64</small><span>↓</span></a>
+      <a href="{{RELEASE}}/Summit-macOS-universal.zip">macOS <small>13+ · Apple silicon &amp; Intel</small><span>↓</span></a>
+      <a href="{{RELEASE}}/Summit-Windows-x64.zip">Windows <small>11 · x64</small><span>↓</span></a>
+    </div>
+    <p class="note">The Mac app is ad hoc signed and unnotarized. The Windows app is unsigned. Check the <a href="{{RELEASE}}/SHA256SUMS">SHA-256 checksums</a> before opening.</p>
+    <div class="actions"><a class="primary" href="https://github.com/gazhenko/summit-screensaver/blob/main/docs/INSTALL.md">Setup guide</a>
+    <a href="https://github.com/gazhenko/summit-screensaver/releases/latest">Release notes ↗</a></div>
+  </dialog>
+</body>
+</html>

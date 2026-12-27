@@ -1,0 +1,127 @@
+'use strict'
+
+;(() => {
+  const get = id => document.getElementById(id)
+  const stage = get('scene')
+  const canvas = document.querySelector('canvas')
+  const c = canvas.getContext('2d', { alpha: false })
+  const privacy = get('privacy')
+  const expand = get('expand')
+  const pause = get('pause')
+  let paused = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let concealed = false
+  let cache = {}
+  let viewport
+  let last = 0
+  let seconds = 2
+  let animation
+
+  function draw() {
+    if (!viewport) return
+    const { scale, w, h } = viewport
+    const now = Date.now()
+    const sample = demoSample(seconds, now)
+    if (concealed) sample.agents.forEach((agent, i) => {
+      agent.title = 'Agent ' + String(i + 1).padStart(2, '0')
+      agent.project = ''
+    })
+    c.save()
+    c.setTransform(scale, 0, 0, scale, 0, 0)
+    summit({ c, w, h, data: { ...sample, now }, t: seconds, cache })
+    c.restore()
+  }
+  function resize() {
+    const ratio = Math.min(devicePixelRatio, 2)
+    canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio))
+    canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio))
+    viewport = summitViewport(canvas.width, canvas.height)
+    cache = {}
+    draw()
+  }
+  new ResizeObserver(resize).observe(canvas)
+  function frame(time) {
+    if (time - last >= 1000 / 15 - 1) {
+      seconds += Math.min(.2, Math.max(0, time - last) / 1000)
+      last = time
+      draw()
+    }
+    animation = requestAnimationFrame(frame)
+  }
+  function play() {
+    cancelAnimationFrame(animation)
+    if (!paused && !document.hidden && !document.querySelector('dialog[open]')) {
+      last = performance.now()
+      animation = requestAnimationFrame(frame)
+    }
+    pause.title = paused ? 'Play animation (Space)' : 'Pause animation (Space)'
+    pause.setAttribute('aria-label', paused ? 'Play animation' : 'Pause animation')
+    get('symbol').setAttribute('d', paused ? 'M7 4l12 8-12 8z' : 'M7 5v14m10-14v14')
+  }
+  resize()
+  play()
+  pause.onclick = () => { paused = !paused; play() }
+  document.addEventListener('visibilitychange', play)
+  privacy.onclick = () => {
+    concealed = !concealed
+    privacy.textContent = concealed ? 'Show names' : 'Hide names'
+    privacy.setAttribute('aria-pressed', String(concealed))
+    draw()
+  }
+  const immersive = () => !!document.fullscreenElement || stage.classList.contains('immersive')
+  let timeout
+  function reveal() {
+    clearTimeout(timeout)
+    stage.classList.remove('quiet')
+    if (immersive()) timeout = setTimeout(() => stage.classList.add('quiet'), 2600)
+  }
+  function updateExpand() {
+    const label = immersive() ? 'Exit full screen' : 'Full screen'
+    expand.setAttribute('aria-label', label)
+    expand.title = label + ' (F)'
+    reveal()
+  }
+  expand.onclick = async () => {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else if (stage.classList.contains('immersive')) stage.classList.remove('immersive')
+    else {
+      try { await stage.requestFullscreen() }
+      catch { stage.classList.add('immersive') }
+    }
+    expand.blur()
+    updateExpand()
+  }
+  document.addEventListener('fullscreenchange', updateExpand)
+  stage.addEventListener('pointermove', reveal)
+  stage.addEventListener('pointerdown', reveal)
+  document.addEventListener('keydown', event => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.repeat || document.querySelector('dialog[open]')) return
+    reveal()
+    if (event.key === 'Escape') { stage.classList.remove('immersive'); updateExpand() }
+    if (event.target.closest('button, a')) return
+    if (event.code === 'Space') { event.preventDefault(); pause.click() }
+    if (event.key.toLowerCase() === 'f') expand.click()
+  })
+  for (const button of document.querySelectorAll('[data-dialog]')) {
+    const dialog = get(button.dataset.dialog)
+    button.onclick = () => { get('status').textContent = ''; dialog.showModal(); play() }
+    dialog.onclose = play
+    dialog.onclick = event => {
+      const b = dialog.getBoundingClientRect()
+      if (event.target === dialog && (event.clientX < b.left || event.clientX > b.right ||
+          event.clientY < b.top || event.clientY > b.bottom)) dialog.close()
+    }
+  }
+  get('copy').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(get('prompt').textContent.trim())
+      get('status').textContent = 'Copied'
+    } catch {
+      const range = document.createRange()
+      range.selectNodeContents(get('prompt'))
+      const selection = getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+      get('status').textContent = 'Select Copy to continue'
+    }
+  }
+})()

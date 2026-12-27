@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+here=$(dirname -- "$(readlink -f -- "$0")")
+stock=/usr/bin/omarchy-launch-screensaver
+force=false
+privacy="${XDG_CONFIG_HOME:-$HOME/.config}/summit/hide-names"
+if [[ ${1:-} == --privacy ]]; then
+  case "${2:-status}" in
+    on) mkdir -p "$(dirname "$privacy")"; touch "$privacy" ;;
+    off) rm -f -- "$privacy" ;;
+    status) ;;
+    *) echo 'Expected --privacy on, off or status' >&2; exit 2 ;;
+  esac
+  if [[ -f "$privacy" ]]; then echo 'Names hidden'; else echo 'Names visible'; fi
+  exit 0
+fi
+if [[ ${1:-} == --stock ]]; then shift; exec "$stock" "$@"; fi
+for arg in "$@"; do
+  case "$arg" in
+    force|--force|--demo) force=true ;;
+    --private) ;;
+    --check)
+      if [[ -f "$privacy" ]]; then set -- "$@" --private; fi
+      exec /usr/bin/node "$here/run.cjs" "$@" ;;
+    -h|--help)
+      echo 'Summit · T3 Code screensaver'
+      echo '  summit-screensaver [force] [--private]   Show live tasks and system usage'
+      echo '  summit-screensaver --privacy on|off      Persistently hide or show task names'
+      echo '  summit-screensaver --demo                Preview with fictional data'
+      echo '  summit-screensaver --check               Check the data and idle timers'
+      echo '  summit-screensaver --stock [options]     Use the original Omarchy screensaver'
+      exit ;;
+    *) exec "$stock" "$@" ;;
+  esac
+done
+if [[ -f "$privacy" ]]; then set -- "$@" --private; fi
+if ! $force && [[ -f "$HOME/.local/state/omarchy/toggles/screensaver-off" ]]; then exit 0; fi
+# The lock covers both the System menu and idle launch paths, per Wayland session.
+: "${XDG_RUNTIME_DIR:?A desktop session is required}" "${WAYLAND_DISPLAY:?Wayland is required}"
+umask 077
+exec 9>"$XDG_RUNTIME_DIR/summit-${WAYLAND_DISPLAY##*/}.lock"
+flock -n 9 || exit 0
+if [[ -x "$here/overlay" && -x /usr/bin/node ]]; then exec /usr/bin/node "$here/run.cjs" "$@"; fi
+if $force; then exec "$stock" force; else exec "$stock"; fi
