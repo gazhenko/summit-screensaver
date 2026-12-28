@@ -264,7 +264,8 @@ struct Saver {
                     [this](ICoreWebView2 *, ICoreWebView2WebMessageReceivedEventArgs *event) -> HRESULT {
                         LPWSTR text = nullptr;
                         if (SUCCEEDED(event->TryGetWebMessageAsString(&text)) && text &&
-                            wcscmp(text, flight ? L"painted:flight" : L"painted:classic") == 0) PostQuitMessage(0);
+                            wcscmp(text, flight ? L"painted:flight:MICROSLOP" : L"painted:classic:MICROSLOP") == 0)
+                            PostQuitMessage(0);
                         CoTaskMemFree(text);
                         return S_OK;
                     }).Get(), &token);

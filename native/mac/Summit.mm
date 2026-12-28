@@ -221,12 +221,18 @@ static double secondsIdle() {
     [self scheduleTimer];
 }
 
+- (void)sendPayload:(NSString *)payload toView:(WKWebView *)web {
+    NSInteger major = NSProcessInfo.processInfo.operatingSystemVersion.majorVersion;
+    [web callAsyncJavaScript:@"window.updateSummit(JSON.parse(payload), 'macos', major)"
+                   arguments:@{@"payload": payload, @"major": @(major)} inFrame:nil
+              inContentWorld:WKContentWorld.pageWorld completionHandler:nil];
+}
+
 - (void)webView:(WKWebView *)web didFinishNavigation:(WKNavigation *)navigation {
     if (!showing) return;
     if (demo) {
         NSString *payload = [NSString stringWithUTF8String:summit::demo(flight).c_str()];
-        [web callAsyncJavaScript:@"window.updateSummit(JSON.parse(payload))" arguments:@{@"payload": payload}
-                         inFrame:nil inContentWorld:WKContentWorld.pageWorld completionHandler:nil];
+        [self sendPayload:payload toView:web];
     } else [self sample];
 }
 
@@ -235,7 +241,12 @@ static double secondsIdle() {
     [self dismiss];
 }
 - (void)userContentController:(WKUserContentController *)controller didReceiveScriptMessage:(WKScriptMessage *)message {
-    if (smokeTest && [message.body isEqual:(flight ? @"painted:flight" : @"painted:classic")]) [NSApp terminate:nil];
+    if (!smokeTest || ![message.body isKindOfClass:NSString.class]) return;
+    NSString *reply = message.body;
+    if ([reply hasPrefix:(flight ? @"painted:flight:" : @"painted:classic:")]) {
+        printf("%s\n", reply.UTF8String);
+        [NSApp terminate:nil];
+    }
 }
 
 - (void)sample {
@@ -254,9 +265,7 @@ static double secondsIdle() {
                 if (!json || !self->showing || current != self->generation) return;
                 for (SummitWindow *window in self->windows) {
                     WKWebView *web = (WKWebView *)window.contentView;
-                    [web callAsyncJavaScript:@"window.updateSummit(JSON.parse(payload))"
-                                  arguments:@{@"payload": json} inFrame:nil
-                             inContentWorld:WKContentWorld.pageWorld completionHandler:nil];
+                    [self sendPayload:json toView:web];
                 }
             });
         }

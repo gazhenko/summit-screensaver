@@ -8,6 +8,7 @@ const metricHistory = []
 let scale, w, h
 let lastFrame = -1000
 let scene = 'flight'
+let wordmark = omarchyMark
 
 function resize() {
   canvas.width = Math.max(1, Math.round(innerWidth * devicePixelRatio))
@@ -20,7 +21,9 @@ function resize() {
   lastFrame = -1000
 }
 
-window.updateSummit = data => {
+window.updateSummit = (data, host = 'omarchy', major) => {
+  const name = desktopName(host, major)
+  if (wordmark.name !== name) wordmark = makeWordmark(name)
   scene = data.scene === 'classic' ? 'classic' : 'flight'
   if (data.demo) {
     metricHistory.length = 0
@@ -34,7 +37,7 @@ window.updateSummit = data => {
 }
 
 if (window.chrome?.webview) {
-  window.chrome.webview.addEventListener('message', event => window.updateSummit(event.data))
+  window.chrome.webview.addEventListener('message', event => window.updateSummit(event.data, 'windows'))
 }
 
 function frame(now) {
@@ -46,11 +49,12 @@ function frame(now) {
     const t = now / 1000
     const active = sample.demo ? demoSample(t, clock) : sample
     const draw = scene === 'flight' ? flight.draw : summit
-    draw({ c, w, h, data: { history: metricHistory, ...active, now: clock }, t, cache })
+    draw({ c, w, h, data: { history: metricHistory, ...active, now: clock, wordmark }, t, cache })
     if (!window.summitReady) {
       window.summitReady = true
-      window.chrome?.webview?.postMessage('painted:' + scene)
-      window.webkit?.messageHandlers?.summit?.postMessage('painted:' + scene)
+      const painted = 'painted:' + scene + ':' + wordmark.name
+      window.chrome?.webview?.postMessage(painted)
+      window.webkit?.messageHandlers?.summit?.postMessage(painted)
     }
     c.restore()
   }

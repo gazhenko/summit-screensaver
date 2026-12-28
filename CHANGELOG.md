@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.3 · 2026-12-27
+
+- Flight and Classic keep the original **OMARCHY** artwork on Omarchy. The same block lettering spells the installed macOS release name on Mac and **MICROSLOP** on Windows.
+- Mac reads the major version locally, including during previews and when T3 Code is closed. Future releases without a known name show their version number.
+
 ## 1.2.2 · 2026-12-27
 
 - Flight and Classic now use the original Omarchy block lettering with a gentle ripple and a moving highlight. The two rotating rows of task text keep their layout.

@@ -19,7 +19,7 @@ function canvas() {
     }
   }
 }
-const sources = ['graphics', 'summit', 'flight'].map(name =>
+const sources = ['graphics', 'lettering', 'summit', 'flight'].map(name =>
   readFileSync(join(__dirname, '../src', name + '.js'), 'utf8')).join('\n;\n')
 const { flight, summitViewport } = compileFunction(
   sources + '\nreturn { flight, summitViewport }', ['document'])({ createElement: canvas })

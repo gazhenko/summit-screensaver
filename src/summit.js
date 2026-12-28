@@ -194,88 +194,6 @@ function lake(c, w, h, t, cache, { horizon, sunX, daylight }) {
   c.fillRect(0, horizon + 254, w, h)
 }
 
-/*
- * Block lettering from omacom/omarchy v4.6.1, logo.txt (MIT).
- *
- * Copyright (c) David Heinemeier Hansson
- *
- * Permission is hereby granted, free of charge, to any person obtaining
- * a copy of this software and associated documentation files (the
- * "Software"), to deal in the Software without restriction, including
- * without limitation the rights to use, copy, modify, merge, publish,
- * distribute, sublicense, and/or sell copies of the Software, and to
- * permit persons to whom the Software is furnished to do so, subject to
- * the following conditions:
- *
- * The above copyright notice and this permission notice shall be
- * included in all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
- * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
- * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
- * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
- * LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
- * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
- * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
- */
-const wordmark = (() => {
-  const rows = [
-    '                 ▄▄▄',
-    ' ▄█████▄    ▄███████████▄    ▄███████   ▄███████   ▄███████   ▄█   █▄    ▄█   █▄',
-    '███   ███  ███   ███   ███  ███   ███  ███   ███  ███   ███  ███   ███  ███   ███',
-    '███   ███  ███   ███   ███  ███   ███  ███   ███  ███   █▀   ███   ███  ███   ███',
-    '███   ███  ███   ███   ███ ▄███▄▄▄███ ▄███▄▄▄██▀  ███       ▄███▄▄▄███▄ ███▄▄▄███',
-    '███   ███  ███   ███   ███ ▀███▀▀▀███ ▀███▀▀▀▀    ███      ▀▀███▀▀▀███  ▀▀▀▀▀▀███',
-    '███   ███  ███   ███   ███  ███   ███ ██████████  ███   █▄   ███   ███  ▄██   ███',
-    '███   ███  ███   ███   ███  ███   ███  ███   ███  ███   ███  ███   ███  ███   ███',
-    ' ▀█████▀    ▀█   ███   █▀   ███   █▀   ███   ███  ███████▀   ███   █▀    ▀█████▀',
-    '                                       ███   █▀'
-  ]
-
-  // Split each terminal row into two half-block rows. Drawing the cells
-  // directly keeps the shape independent of the host's font and line spacing.
-  const mask = rows.flatMap(row => ['▀', '▄'].map(half =>
-    Array.from(row, block => block === '█' || block === half)))
-  const width = Math.max(...rows.map(row => row.length))
-  const rand = randomSeed(341)
-  const pixels = []
-  for (const [y, row] of mask.entries()) {
-    for (let x = 0; x < row.length; x++) {
-      if (!row[x]) continue
-      const edge = !row[x - 1] || !row[x + 1] || !mask[y - 1]?.[x] || !mask[y + 1]?.[x]
-      pixels.push({ x, y, glint: rand() > .985 && edge })
-    }
-  }
-  return { width, height: mask.length, pixels, lift: new Float64Array(width) }
-})()
-
-function logoType(c, t, handoff) {
-  const { width, height, pixels, lift } = wordmark
-  const cell = 332 / width
-  const sweep = (t * 15) % 122 - 21
-  for (let x = 0; x < lift.length; x++) lift[x] = .208 * Math.sin(x * .115 - t * 1.41)
-
-  c.save()
-  c.globalAlpha = smooth(handoff / .81)
-  c.scale(cell, cell * .887)
-  const ivory = c.createLinearGradient(0, 0, 0, height)
-  ivory.addColorStop(0, '#fffef4')
-  ivory.addColorStop(.66, '#fff1d9')
-  ivory.addColorStop(1, '#f9c9a7')
-  for (const { x, y, glint } of pixels) {
-    const distance = Math.abs(x - y * .36 - sweep)
-    const top = y + lift[x]
-    c.fillStyle = distance < .76 ? '#ffffff' : ivory
-    // Overlap adjacent cells slightly to avoid seams at fractional scales.
-    c.fillRect(x, top, 1.045, 1.065)
-    if (glint && distance < 3.8) {
-      c.fillRect(x - .9, top + .34, 2.7, .23)
-      c.fillRect(x + .28, top - 1, .24, 3)
-    }
-  }
-  c.restore()
-}
-
 function taskLayout(w, h, t, scene) {
   const { side, portrait, horizon, radius, sunX, daylight } = scene
   let zoom = portrait ? Math.min(w / 700, h / 980, 1.27) : 1
@@ -304,7 +222,7 @@ function tasks(c, t, scene, data, layout) {
   c.save()
   c.translate(x, top)
   c.scale(zoom, zoom)
-  logoType(c, t, scene.handoff)
+  logoType(c, t, scene.handoff, data.wordmark)
   c.globalAlpha = reveal
   text(c, countLabel(data).toUpperCase(), 367, 28, 20, '#ffd592', 'left', 700)
   if (total > 1) {

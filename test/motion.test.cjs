@@ -5,7 +5,7 @@ const { join } = require('node:path')
 const vm = require('node:vm')
 
 const scene = vm.createContext({})
-for (const file of ['graphics', 'demo', 'summit']) {
+for (const file of ['graphics', 'lettering', 'demo', 'summit']) {
   vm.runInContext(readFileSync(join(__dirname, '../src', file + '.js'), 'utf8'), scene)
 }
 

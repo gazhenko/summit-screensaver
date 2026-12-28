@@ -37,4 +37,8 @@ function fixture() {
   return { db, home, path, close() { db.close(); rmSync(home, { recursive: true, force: true }) } }
 }
 
-module.exports = { fixture }
+// Expected headings for the native smoke tests and the shared renderer.
+// https://support.apple.com/en-us/109033
+const macHeadings = { 13: 'VENTURA', 14: 'SONOMA', 15: 'SEQUOIA', 26: 'TAHOE', 27: 'GOLDEN GATE' }
+
+module.exports = { fixture, macHeadings }

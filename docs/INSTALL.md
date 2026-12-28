@@ -70,6 +70,8 @@ On Omarchy Shell 4.6.1, leave Stay Awake off and change only the existing `idle`
 
 The universal app supports Apple silicon and Intel on macOS 13 or newer. Summit runs in the menu bar with a user-selectable timer. macOS keeps control of its own screen saver, display sleep and password rules.
 
+Summit reads the macOS major version locally and displays its [release name](https://support.apple.com/en-us/109033) in both scenes. For example, macOS 15 shows **SEQUOIA** and macOS 26 shows **TAHOE**. If Apple ships a version Summit doesn’t recognize yet, the heading shows **MACOS** and the major version number.
+
 1. Extract the verified ZIP, move **Summit.app** to **Applications** and open it. You can use your personal Applications folder.
 2. Click the mountain icon in the menu bar. Choose **Start After → Only Start Manually** if you want to opt out of the default 2½-minute idle timer.
 3. Choose **Scene → Flight** or **Scene → Classic**, then **Preview with Sample Tasks**. Press a key to exit.

@@ -1,0 +1,99 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const { readFileSync } = require('node:fs')
+const { join } = require('node:path')
+const vm = require('node:vm')
+const { macHeadings } = require('../scripts/fixture.cjs')
+
+const read = file => readFileSync(join(__dirname, '../src', file + '.js'), 'utf8')
+const lettering = ['graphics', 'lettering'].map(read).join('\n;\n')
+const { desktopName, makeWordmark, logoType, blockLetters } = vm.compileFunction(
+  lettering + '\nreturn { desktopName, makeWordmark, logoType, blockLetters }')()
+
+test('the Mac uses the running release, with a numeric fallback for newer systems', () => {
+  for (const [major, name] of Object.entries(macHeadings)) {
+    assert.equal(desktopName('macos', Number(major)), name)
+  }
+  assert.equal(desktopName('macos', 28), 'MACOS 28')
+  for (const invalid of [NaN, undefined, 0, -1, 1.25, '26', Infinity]) {
+    assert.equal(desktopName('macos', invalid), 'MACOS')
+  }
+  assert.equal(desktopName('windows'), 'MICROSLOP')
+  assert.equal(desktopName(), 'OMARCHY')
+})
+
+test('every desktop name fits the original footprint, including glints and the two-word name', () => {
+  for (const name of ['OMARCHY', 'MICROSLOP', ...Object.values(macHeadings), 'MACOS 28', '0123456789']) {
+    for (const letter of name.replaceAll(' ', '')) {
+      assert.equal(blockLetters[letter]?.length, 10, letter)
+      assert.match(blockLetters[letter].join(''), /█/)
+    }
+    const mark = makeWordmark(name)
+    let sx, sy, right = 0
+    const c = {
+      save() {}, restore() {},
+      scale(x, y) { sx = x; sy = y },
+      createLinearGradient() { return { addColorStop() {} } },
+      fillRect(x, y, w, h) {
+        right = Math.max(right, (x + w) * sx)
+        assert.ok((y + h) * sy < 95, name + ' overlaps the first task')
+      }
+    }
+    for (const t of [0, 2, 4, 6, 8]) logoType(c, t, 1, mark)
+    assert.ok(right >= 332 && right < 367, name + ' should fit next to the count')
+  }
+})
+
+// Exercise the actual player entry points with synthetic data. The scene
+// functions capture what the player sends to the canvas on each frame.
+function player(host, major) {
+  let receive, nextFrame, drawn
+  const replies = []
+  const webview = {
+    addEventListener(event, handler) { assert.equal(event, 'message'); receive = handler },
+    postMessage(message) { replies.push(message) }
+  }
+  const window = {}
+  if (host === 'windows') window.chrome = { webview }
+  if (host === 'macos') window.webkit = { messageHandlers: { summit: webview } }
+  const draw = scene => ({ data }) => { drawn = { scene, data } }
+  const context = vm.createContext({
+    window, document: { querySelector: () => ({ getContext: () => ({ save() {}, restore() {}, setTransform() {} }) }) },
+    innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, performance,
+    addEventListener() {}, requestAnimationFrame(callback) { nextFrame = callback },
+    flight: { draw: draw('flight') }, summit: draw('classic')
+  })
+  for (const source of [lettering, read('activity'), read('demo'), read('player')]) vm.runInContext(source, context)
+  nextFrame(0)
+  assert.equal(drawn, undefined, 'no Omarchy flash while waiting for the host')
+  let time = 0
+  return { replies, send(data) {
+    if (host === 'windows') receive({ data })
+    else if (host === 'macos') window.updateSummit(data, host, major)
+    else window.updateSummit(data)
+    nextFrame(time += 1000)
+    return drawn
+  } }
+}
+
+test('native previews and live scenes keep the host heading separate from sample and task data', () => {
+  for (const [host, major, expected] of [
+    ['omarchy', null, 'OMARCHY'], ['windows', null, 'MICROSLOP'],
+    ['macos', 26, 'TAHOE'], ['macos', 15, 'SEQUOIA'], ['macos', 28, 'MACOS 28']
+  ]) {
+    for (const scene of ['flight', 'classic']) {
+      const { send, replies } = player(host, major)
+      const preview = send({ scene, demo: true })
+      assert.equal(preview.scene, scene)
+      const heading = preview.data.wordmark
+      assert.equal(heading.name, expected)
+      assert.deepEqual(replies, host === 'omarchy' ? [] : ['painted:' + scene + ':' + expected])
+      const metrics = [10, 20, null]
+      const live = send({ scene, private: true, rows: [{ status: 'running' }], metrics })
+      assert.equal(live.data.agents[0].title, 'Agent 01')
+      assert.equal(live.data.wordmark, heading)
+      const offline = send({ scene, agents: null, metrics, wordmark: { name: 'UNTRUSTED' } })
+      assert.equal(offline.data.wordmark, heading)
+    }
+  }
+})

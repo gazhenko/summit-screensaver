@@ -45,7 +45,8 @@ Flight is the default. The camera glides past wooded islands, log cabins and the
 
 - **See what’s moving.** Each active thread gets a title, provider, project, action and elapsed time. Pairs rotate every ten seconds, including delegated work and background monitors.
 - **Follow the load.** Three lines stretch across the lake in both scenes. A star marks each new reading, with the percentage and sensor name just below. Follow a line to the left for up to 30 seconds of history. It wraps around at the edge. A dash means the sensor is unavailable.
-- **Watch the light change.** The OMARCHY lettering ripples, shooting stars cross the sky and the sun dips behind the ridge. Task rows change sides and the labels drift even when readings stay flat.
+- **Spot your desktop.** The rippling block letters spell [OMARCHY](https://gazhenko.dev/summit-screensaver/) on Omarchy, the running macOS release name on Mac (for example, [TAHOE](https://gazhenko.dev/summit-screensaver/?host=macos&version=26)) and [MICROSLOP](https://gazhenko.dev/summit-screensaver/?host=windows) on Windows.
+- **Watch the light change.** Shooting stars cross the sky and the sun dips behind the ridge. Task rows change sides and the labels drift even when readings stay flat.
 - **Come back with a keypress.** Dismiss Summit with a key, mouse movement or click. Your desktop controls locking, sign-in and sleep.
 
 ## Privacy
@@ -61,4 +62,4 @@ Summit reads the local T3 Code SQLite database in read-only mode. It uses activi
 
 [Report a bug](https://github.com/gazhenko/summit-screensaver/issues/new/choose) · [Contribute](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-Summit is an independent community project released under the [MIT license](LICENSE). Flight and Classic animate the [original Omarchy block lettering](https://github.com/omacom/omarchy/blob/v4.6.1/logo.txt), used under [Omarchy’s MIT license](https://github.com/omacom/omarchy/blob/v4.6.1/LICENSE).
+Summit is an independent community project released under the [MIT license](LICENSE). Flight and Classic use the [original Omarchy block lettering](https://github.com/omacom/omarchy/blob/v4.6.1/logo.txt) and adapt it for Mac and Windows under [Omarchy’s MIT license](https://github.com/omacom/omarchy/blob/v4.6.1/LICENSE).

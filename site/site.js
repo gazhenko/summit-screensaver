@@ -10,6 +10,10 @@
   const pause = get('pause')
   const scenes = document.querySelectorAll('[data-scene]')
   const url = new URL(location.href)
+  // The browser demo is fictional. Only the installed app reads the Mac's version.
+  const major = Number((url.searchParams.get('version') || '26').split('.')[0])
+  const name = desktopName(url.searchParams.get('host'), major)
+  const wordmark = name === omarchyMark.name ? omarchyMark : makeWordmark(name)
   let mode = url.searchParams.get('scene') === 'classic' ? 'classic' : 'flight'
   let paused = matchMedia('(prefers-reduced-motion: reduce)').matches
   let concealed = false
@@ -31,7 +35,7 @@
     c.save()
     c.setTransform(scale, 0, 0, scale, 0, 0)
     const render = mode === 'flight' ? flight.draw : summit
-    render({ c, w, h, data: { ...sample, now }, t: seconds, cache })
+    render({ c, w, h, data: { ...sample, now, wordmark }, t: seconds, cache })
     c.restore()
   }
   function resize() {

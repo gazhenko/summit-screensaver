@@ -12,6 +12,7 @@ on:
       - src/demo.js
       - src/flight.js
       - src/graphics.js
+      - src/lettering.js
       - src/summit.js
   workflow_dispatch:
 

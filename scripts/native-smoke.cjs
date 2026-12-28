@@ -1,7 +1,7 @@
-const { spawnSync } = require('node:child_process')
+const { execFileSync, spawnSync } = require('node:child_process')
 const { join } = require('node:path')
 const { strict: assert } = require('node:assert')
-const { fixture } = require('./fixture.cjs')
+const { fixture, macHeadings } = require('./fixture.cjs')
 
 const program = process.platform === 'win32' ? 'build/windows/Summit.exe' : 'build/Summit.app/Contents/MacOS/Summit'
 const db = fixture()
@@ -22,9 +22,19 @@ try {
   assert.notEqual(live.memory, null)
   console.log('Native host reads a synthetic T3 home and system metrics', live)
   assert.equal(JSON.parse(run('--check', join(db.home, 'missing'))).t3, 'unavailable')
-  run('--smoke-test')
-  run('--smoke-classic')
-  console.log('Flight and Classic each painted a frame with live samples.')
+  // WebView2 checks the exact heading before exiting. On Mac, compare the
+  // WKWebView reply to a version read independently of the application.
+  let heading = 'MICROSLOP'
+  if (process.platform === 'darwin') {
+    const version = execFileSync('/usr/bin/sw_vers', ['-productVersion'], { encoding: 'utf8' })
+    const major = Number.parseInt(version, 10)
+    heading = macHeadings[major] || 'MACOS ' + major
+  }
+  for (const scene of ['flight', 'classic']) {
+    const reply = run(scene === 'flight' ? '--smoke-test' : '--smoke-classic')
+    if (process.platform === 'darwin') assert.equal(reply.trim(), 'painted:' + scene + ':' + heading)
+  }
+  console.log('Flight and Classic each painted a frame with ' + heading + ' and live samples.')
   db.db.exec("DELETE FROM orchestration_v2_projection_runs")
   assert.equal(JSON.parse(run('--check')).t3, 'idle')
 } finally {
