@@ -10,6 +10,28 @@ const lettering = ['graphics', 'lettering'].map(read).join('\n;\n')
 const { desktopName, makeWordmark, logoType, blockLetters } = vm.compileFunction(
   lettering + '\nreturn { desktopName, makeWordmark, logoType, blockLetters }')()
 
+const distributions = {
+  omarchy: 'OMARCHY', arch: 'ARCH', cachyos: 'CACHYOS', rhel: 'REDHAT', redhat: 'REDHAT',
+  ubuntu: 'UBUNTU', fedora: 'FEDORA', debian: 'DEBIAN', linuxmint: 'LINUX MINT',
+  'opensuse-tumbleweed': 'OPENSUSE', nixos: 'NIXOS', pop: 'POP OS', endeavouros: 'ENDEAVOUROS',
+  'future-os': 'FUTURE OS', zorin: 'ZORIN', mx: 'MX', kubuntu: 'KUBUNTU'
+}
+
+test('Linux renders its own distro ID, including derivatives and unlisted distributions', () => {
+  for (const [id, name] of Object.entries(distributions)) {
+    assert.equal(desktopName('linux', id), name)
+    assert.equal(desktopName('linux', id.toUpperCase()), name)
+  }
+  for (const id of [undefined, '', 'unknown', '../../name', 'a'.repeat(65), {}, '__proto__']) {
+    assert.equal(desktopName('linux', id), 'LINUX')
+  }
+  assert.equal(desktopName('linux', 'futureos-desktop-edition'), 'FUTUREOS')
+  for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789') {
+    assert.equal(blockLetters[letter].length, 10)
+    assert.match(blockLetters[letter].join(''), /^[ ▀▄█]+$/)
+  }
+})
+
 test('the Mac uses the running release, with a numeric fallback for newer systems', () => {
   for (const [major, name] of Object.entries(macHeadings)) {
     assert.equal(desktopName('macos', Number(major)), name)
@@ -23,7 +45,7 @@ test('the Mac uses the running release, with a numeric fallback for newer system
 })
 
 test('every desktop name fits the original footprint, including glints and the two-word name', () => {
-  for (const name of ['OMARCHY', 'MICROSLOP', ...Object.values(macHeadings), 'MACOS 28', '0123456789']) {
+  for (const name of [...Object.values(distributions), 'LINUX', 'MICROSLOP', ...Object.values(macHeadings), 'MACOS 28', '0123456789']) {
     for (const letter of name.replaceAll(' ', '')) {
       assert.equal(blockLetters[letter]?.length, 10, letter)
       assert.match(blockLetters[letter].join(''), /█/)
@@ -40,13 +62,13 @@ test('every desktop name fits the original footprint, including glints and the t
       }
     }
     for (const t of [0, 2, 4, 6, 8]) logoType(c, t, 1, mark)
-    assert.ok(right >= 332 && right < 367, name + ' should fit next to the count')
+    assert.ok(right >= (mark.width < 56 ? 140 : 332) && right < 367, name + ' should fit next to the count')
   }
 })
 
 // Exercise the actual player entry points with synthetic data. The scene
 // functions capture what the player sends to the canvas on each frame.
-function player(host, major) {
+function player(host, release) {
   let receive, nextFrame, drawn
   const replies = []
   const webview = {
@@ -69,7 +91,7 @@ function player(host, major) {
   let time = 0
   return { replies, send(data) {
     if (host === 'windows') receive({ data })
-    else if (host === 'macos') window.updateSummit(data, host, major)
+    else if (host === 'macos' || host === 'linux') window.updateSummit(data, host, release)
     else window.updateSummit(data)
     nextFrame(time += 1000)
     return drawn
@@ -77,17 +99,18 @@ function player(host, major) {
 }
 
 test('native previews and live scenes keep the host heading separate from sample and task data', () => {
-  for (const [host, major, expected] of [
+  for (const [host, release, expected] of [
     ['omarchy', null, 'OMARCHY'], ['windows', null, 'MICROSLOP'],
+    ...Object.entries(distributions).map(([id, name]) => ['linux', id, name]),
     ['macos', 26, 'TAHOE'], ['macos', 15, 'SEQUOIA'], ['macos', 28, 'MACOS 28']
   ]) {
     for (const scene of ['flight', 'classic']) {
-      const { send, replies } = player(host, major)
+      const { send, replies } = player(host, release)
       const preview = send({ scene, demo: true })
       assert.equal(preview.scene, scene)
       const heading = preview.data.wordmark
       assert.equal(heading.name, expected)
-      assert.deepEqual(replies, host === 'omarchy' ? [] : ['painted:' + scene + ':' + expected])
+      assert.deepEqual(replies, host === 'omarchy' || host === 'linux' ? [] : ['painted:' + scene + ':' + expected])
       const metrics = [10, 20, null]
       const live = send({ scene, private: true, rows: [{ status: 'running' }], metrics })
       assert.equal(live.data.agents[0].title, 'Agent 01')

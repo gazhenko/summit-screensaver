@@ -10,9 +10,11 @@
   const pause = get('pause')
   const scenes = document.querySelectorAll('[data-scene]')
   const url = new URL(location.href)
-  // The browser demo is fictional. Only the installed app reads the Mac's version.
-  const major = Number((url.searchParams.get('version') || '26').split('.')[0])
-  const name = desktopName(url.searchParams.get('host'), major)
+  // Preview explicit examples without trying to identify the visitor's OS.
+  const host = url.searchParams.get('host')
+  const release = host === 'linux' ? url.searchParams.get('distro')
+    : Number((url.searchParams.get('version') || '26').split('.')[0])
+  const name = desktopName(host, release)
   const wordmark = name === omarchyMark.name ? omarchyMark : makeWordmark(name)
   let mode = url.searchParams.get('scene') === 'classic' ? 'classic' : 'flight'
   let paused = matchMedia('(prefers-reduced-motion: reduce)').matches

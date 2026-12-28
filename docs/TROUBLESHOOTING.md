@@ -6,7 +6,9 @@ Run the title-free check for your platform from the [installation guide](INSTALL
 | --- | --- |
 | **T3 unavailable** | Open T3 Code on this computer. Verify that the current account can read the [v2 database](DATA.md) and that the saver sees the correct T3 home. A missing or changed schema can also produce this message. |
 | **No active agents** | Start a local T3 task and launch the live view. Completed, archived and deleted work is omitted. |
-| Names are replaced by numbers | Check the saved privacy option. On Omarchy, run `summit-screensaver --privacy status`. |
+| Names are replaced by numbers | Check the saved privacy option. On Linux, run `summit-screensaver --privacy status`. |
+| The Linux heading looks wrong | Compare `distro` in `summit-screensaver --check` with `ID` in `/etc/os-release`. Restart the saver after a distro change. The preview website uses sample names. |
+| Linux preview works but live mode won’t start | Run `loginctl show-session auto -p Active -p LockedHint` from your desktop account. Live mode on the standalone build expects an active, unlocked session. See [Linux setup](INSTALL.md#other-linux-desktops). |
 | GPU shows a dash | On Omarchy, run `summit-screensaver --check` during GPU activity. [Intel Xe](DATA.md#intel-xe-on-omarchy) needs readable `drm-cycles-*` and `drm-total-cycles-*` counters from a client active across two samples. Restricted access to `/proc` can hide these. Summit keeps the other graphs running when no supported counter is available. |
 | A line starts short | Live history starts with the first reading. The line reaches across the screen in about six seconds, then the time span grows to 30 seconds. Gaps mark missing data. |
 | The flying camera feels too busy or runs slowly | Switch to [Classic](../README.md#switch-scenes). Both modes use the same live readings. On Omarchy, `summit-screensaver --demo --classic` lets you try it once. |

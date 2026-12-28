@@ -1,6 +1,6 @@
 # Install Summit
 
-[Omarchy](#omarchy) · [macOS](#macos) · [Windows](#windows) · [Troubleshooting](TROUBLESHOOTING.md)
+[Omarchy](#omarchy) · [Other Linux desktops](#other-linux-desktops) · [macOS](#macos) · [Windows](#windows) · [Troubleshooting](TROUBLESHOOTING.md)
 
 The [browser demo](https://gazhenko.dev/summit-screensaver/) needs no installation. It uses fictional activity. For live work, install on the machine that holds the [T3 Code](https://t3.codes) database. Summit reads the current user’s T3 home. It needs no token, admin account or remote database access.
 
@@ -15,6 +15,7 @@ Download the package for your architecture and **SHA256SUMS** from the [same sta
 | Platform | Command |
 | --- | --- |
 | Omarchy | `sha256sum Summit-Omarchy-x86_64.tar.gz` |
+| Other Linux desktops | `sha256sum Summit-Linux-x86_64.tar.gz` |
 | macOS | `shasum -a 256 Summit-macOS-universal.zip` |
 | Windows PowerShell | `Get-FileHash .\Summit-Windows-x64.zip -Algorithm SHA256` |
 
@@ -65,6 +66,33 @@ To update, run `./deploy install` from a new verified archive. To restore the or
 The saver ends when Omarchy locks. If you explicitly want an unlocked display that keeps showing live work, Omarchy supports independent timers. **Anyone can dismiss the saver and use the computer with this setting.** Hiding titles does not protect the session.
 
 On Omarchy Shell 4.6.1, leave Stay Awake off and change only the existing `idle` values in `~/.config/omarchy/shell.json`. For a 2½-minute delay and no automatic idle lock, the section is `"idle": { "screensaver": 150, "lock": 0 }`. Preserve the rest of the file. Check `omarchy-shell idle status` after the change. Restore your previous positive lock interval to resume automatic locking. Manual locking remains available.
+
+## Other Linux desktops
+
+Use the **Linux** archive for an x86-64 Wayland or X11 desktop. Use the [Omarchy archive](#omarchy) for Omarchy’s menu and automatic idle integration. Both read your distribution’s own [OS release ID](https://www.freedesktop.org/software/systemd/man/latest/os-release.html) at startup. For example, `cachyos` shows **CACHYOS** even though the base system is Arch. If the ID is unavailable, Summit shows **LINUX**.
+
+The standalone build needs Node.js 24 or newer on your path, Qt 6 WebEngine Widgets with its resources and the Wayland or X11 platform plugin, and `flock`. Live mode checks the active session with `loginctl`. The prebuilt player uses Ubuntu 24.04 libraries. On Arch and CachyOS, the relevant packages include `nodejs`, `qt6-webengine` and `qt6-wayland`. On Ubuntu, look for `libqt6webenginewidgets6`, `libqt6webenginecore6-bin`, `qt6-qpa-plugins` and `qt6-wayland`.
+
+Extract the verified archive and preview the sample as your normal desktop user.
+
+```sh
+tar -xzf Summit-Linux-x86_64.tar.gz
+cd Summit
+./build/launch --check
+./build/launch --demo
+```
+
+Check the `distro` field and dismiss the preview with a key or mouse movement. If the binary needs a different library version, install your distribution’s C++ compiler, pkg-config and Qt 6 WebEngine development files. Rebuild the included host inside the extracted directory, then repeat the checks.
+
+```sh
+c++ -std=c++20 -O2 -fPIC overlay.cpp -o build/fullscreen $(pkg-config --cflags --libs Qt6WebEngineWidgets)
+```
+
+To install, run `./deploy install`. It adds only `~/.local/bin/summit-screensaver` and the application under `~/.local/share/summit/`. Add `~/.local/bin` to your path if needed. Launch `summit-screensaver --private` for a live view with titles hidden. Use `summit-screensaver --privacy on` to save that choice or `--privacy off` to show names. The [scene controls](#omarchy) work on both Linux builds.
+
+Startup is manual. If you want automatic activation, use the launcher as a command in your existing idle manager and leave your lock action in place. Summit exits when the session reports that it is locked or inactive. If the lock state is unavailable, only the fictional preview can start.
+
+Update with `./deploy install` from a new verified download. Run `./deploy uninstall` from the extracted directory to remove the app. The saved scene and privacy choice stay in `$XDG_CONFIG_HOME/summit/` (normally `~/.config/summit/`).
 
 ## macOS
 

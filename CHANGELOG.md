@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 · 2026-12-27
+
+- Flight and Classic now read the Linux distribution at startup. Arch shows **ARCH**, CachyOS shows **CACHYOS**, Red Hat Enterprise Linux shows **REDHAT** and Ubuntu shows **UBUNTU**. Omarchy keeps its original artwork.
+- Added a standalone Linux download for Wayland and X11. It opens full-screen on demand and leaves idle and lock settings to the desktop. The Omarchy download retains the System menu and idle integration.
+- The Linux `--check` command now reports the detected distribution ID. The demo can preview a distribution with `?host=linux&distro=arch`.
+
 ## 1.2.3 · 2026-12-27
 
 - Flight and Classic keep the original **OMARCHY** artwork on Omarchy. The same block lettering spells the installed macOS release name on Mac and **MICROSLOP** on Windows.

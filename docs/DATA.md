@@ -1,6 +1,8 @@
 # What Summit reads
 
-Summit opens `$T3CODE_HOME/userdata/statev2.sqlite` read-only. The default home is `~/.t3` on Omarchy and macOS or `%USERPROFILE%\.t3` on Windows. This follows T3 Code’s [server configuration](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/config.ts). The environment variable must be visible to the process launching Summit. GUI apps may have a different environment from your terminal.
+Summit opens `$T3CODE_HOME/userdata/statev2.sqlite` read-only. The default home is `~/.t3` on Linux and macOS or `%USERPROFILE%\.t3` on Windows. This follows T3 Code’s [server configuration](https://github.com/pingdotgg/t3code/blob/main/apps/server/src/config.ts). The environment variable must be visible to the process launching Summit. GUI apps may have a different environment from your terminal.
+
+The Linux player asks [Qt for the distribution ID](https://doc.qt.io/qt-6/qsysinfo.html#productType) once at startup. The [desktop lettering](../src/lettering.js) expands a few aliases such as `rhel` to **REDHAT** and shortens long edition names. The browser demo reads explicit examples from its URL and defaults to Omarchy.
 
 ## Activity
 
@@ -22,7 +24,7 @@ The visible time span grows from six seconds to a rolling 30 seconds as readings
 
 | Source | CPU | Memory | GPU |
 | --- | --- | --- | --- |
-| Omarchy | Busy time from changes in `/proc/stat` | Total minus `MemAvailable` | NVIDIA’s `nvidia-smi`, then DRM `gpu_busy_percent`, then the busiest Intel Xe engine class |
+| Linux (including Omarchy) | Busy time from changes in `/proc/stat` | Total minus `MemAvailable` | NVIDIA’s `nvidia-smi`, then DRM `gpu_busy_percent`, then the busiest Intel Xe engine class |
 | macOS | Mach host CPU tick deltas | Active, wired and compressed memory as a share of physical RAM | IOKit accelerator utilization when exported by the driver |
 | Windows | Busy time from `GetSystemTimes` | Used physical memory from `GlobalMemoryStatusEx` | Busiest GPU engine across adapters, summing its per-process counters |
 

@@ -36,7 +36,8 @@ test('local documentation links and installation sections resolve', () => {
 
 test('the public page, README and release workflow use the same package names', () => {
   const channels = [readme, read('site/index.html'), read('.github/workflows/build.yml')]
-  for (const name of ['Summit-Windows-x64.zip', 'Summit-macOS-universal.zip', 'Summit-Omarchy-x86_64.tar.gz']) {
+  for (const name of ['Summit-Windows-x64.zip', 'Summit-macOS-universal.zip',
+    'Summit-Omarchy-x86_64.tar.gz', 'Summit-Linux-x86_64.tar.gz']) {
     for (const text of channels) assert.ok(text.includes(name))
   }
   assert.ok(existsSync(join(root, 'docs/releases/v' + read('VERSION').trim() + '.md')))

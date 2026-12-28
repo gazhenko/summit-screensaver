@@ -6,7 +6,9 @@ const { promisify } = require('node:util')
 const { snapshot, primeMetrics } = require('./feed.cjs')
 
 const exec = promisify(execFile)
-const args = process.argv.slice(2)
+const omarchy = process.argv[2] === 'overlay'
+const program = join(__dirname, omarchy ? 'overlay' : 'fullscreen')
+const args = process.argv.slice(3)
 const manual = args.some(arg => ['force', '--force', '--demo'].includes(arg))
 const hideNames = args.includes('--private')
 const check = args.includes('--check')
@@ -24,24 +26,40 @@ async function shell(target, method) {
   }
 }
 
+async function sessionLocked() {
+  if (omarchy) return shell('lock', 'isLocked')
+  try {
+    const { stdout } = await exec('loginctl',
+      ['show-session', 'auto', '--property=Active', '--property=LockedHint'], { timeout: 1800 })
+    if (/^(LockedHint=yes|Active=no)$/m.test(stdout)) return true
+    if (/^LockedHint=no$/m.test(stdout) && /^Active=yes$/m.test(stdout)) return false
+  } catch { /* A manual sample preview also works without logind. */ }
+  return null
+}
+
 async function run() {
   if (!demo) primeMetrics()
-  const [locked, idle] = await Promise.all([shell('lock', 'isLocked'), shell('idle', 'status')])
+  const [locked, idle] = await Promise.all([sessionLocked(), omarchy ? shell('idle', 'status') : null])
   if (check) {
+    const { stdout } = await exec(program, ['--distribution'])
     await new Promise(resolve => setTimeout(resolve, 150))
     const { agents, metrics } = await snapshot(true)
     console.log(JSON.stringify({
-      design: 'Summit', scene, private: hideNames, threads: agents?.length ?? null,
+      design: 'Summit', distro: stdout.trim(), scene, private: hideNames, threads: agents?.length ?? null,
       cpu: metrics[0], memory: metrics[1], gpu: metrics[2], locked,
       idleEnabled: idle?.enabled, screensaverSeconds: idle?.screensaver, lockSeconds: idle?.lock
     }))
     return
   }
-  if (locked !== false) return
+  if (locked !== false) {
+    if (omarchy || locked === true) return
+    if (!demo) throw new Error('Cannot verify the active desktop with loginctl. Use --demo for sample data.')
+  }
   const fromIdle = !manual && idle?.inIdleCycle && idle?.screensaverStarted
-  const env = { ...process.env, QT_QPA_PLATFORM: 'wayland' }
+  const env = { ...process.env }
+  if (omarchy) env.QT_QPA_PLATFORM = 'wayland'
   delete env.QT_WAYLAND_SHELL_INTEGRATION
-  const overlay = spawn(join(__dirname, 'overlay'), [], { env, stdio: ['pipe', 'ignore', 'inherit'] })
+  const overlay = spawn(program, [], { env, stdio: ['pipe', 'ignore', 'inherit'] })
   let closing = false
   function dismiss() {
     if (closing) return
@@ -53,7 +71,11 @@ async function run() {
   async function fallback() {
     if (closing) return
     closing = true
-    if (await shell('lock', 'isLocked') === false) {
+    if (!omarchy) {
+      console.error('Summit could not start. Check the Qt WebEngine libraries and desktop session.')
+      process.exit(1)
+    }
+    if (await sessionLocked() === false) {
       console.error('Summit could not start. Using the original Omarchy screensaver.')
       const stock = spawn('/usr/bin/omarchy-launch-screensaver', manual ? ['force'] : [], { stdio: 'inherit' })
       stock.once('exit', code => process.exit(code ?? 1))
@@ -69,7 +91,7 @@ async function run() {
 
   async function watchSession() {
     const [isLocked, cycle] = await Promise.all([
-      shell('lock', 'isLocked'), fromIdle ? shell('idle', 'status') : null
+      sessionLocked(), fromIdle ? shell('idle', 'status') : null
     ])
     if (isLocked !== false || (fromIdle && !(cycle?.enabled && cycle.inIdleCycle && cycle.screensaverStarted))) return dismiss()
     if (!closing) setTimeout(watchSession, 800)
@@ -81,7 +103,7 @@ async function run() {
     overlay.stdin.write(JSON.stringify({ ...data, scene }) + '\n')
     if (!demo) setTimeout(update, Math.max(0, 1000 - (performance.now() - start)))
   }
-  setTimeout(watchSession, 800)
+  if (locked === false) setTimeout(watchSession, 800)
   setTimeout(update, 180)
 }
 

@@ -55,17 +55,43 @@ const blockLetters = {
   U: ['', ' ▄█   █▄', '███   ███', '███   ███', '███   ███', '███   ███', '███   ███', '███   ███', ' ▀█████▀', ''],
   Q: ['', ' ▄█████▄', '███   ███', '███   ███', '███   ███', '███   ███', '███ ▄ ███', '███ ▀████', ' ▀██████▄', '       ▀█▄'],
   G: ['', ' ▄███████', '███   ███', '███   █▀', '███', '███  ▀███', '███   ███', '███   ███', '████████▀', ''],
-  D: ['', '███████▄', '███   ███', '███   ███', '███   ███', '███   ███', '███   ███', '███   ███', '███████▀', '']
+  D: ['', '███████▄', '███   ███', '███   ███', '███   ███', '███   ███', '███   ███', '███   ███', '███████▀', ''],
+  B: ['', '███████▄', '███   ███', '███   ███', '███▄▄▄██▀', '███▀▀▀██▄', '███   ███', '███   ███', '███████▀', ''],
+  F: ['', ' ▄███████', '███   ███', '███   █▀', '███▄▄▄', '███▀▀▀', '███', '███', '███', '█▀'],
+  J: ['', '  ▄██████', '      ███', '      ███', '      ███', '      ███', '▄█    ███', '███   ███', ' ▀█████▀', ''],
+  K: ['', ' ▄█    █▄', '███   ███', '███  ▄██▀', '███▄██▀', '███▀██▄', '███  ▀██▄', '███   ███', '███    █▀', ''],
+  W: ['', ' ▄█   ███   █▄', '███   ███   ███', '███   ███   ███', '███   ███   ███', '███   ███   ███', '███   ███   ███', '███   ███   ███', ' ▀███████████▀', '      ▀▀▀'],
+  X: ['', ' ▄█     █▄', '███     ███', '▀███▄ ▄███▀', '  ▀█████▀', '  ▄█████▄', '▄███▀ ▀███▄', '███     ███', ' ▀█     █▀', ''],
+  Z: ['', '█████████', '██   ▄███', '▀  ▄███▀', '  ▄███▀', ' ▄███▀', '▄███▀   ▄', '███▀   ██', '█████████', '']
 }
 
 // Match Apple's release names by major version, starting at Summit's minimum.
 const macOSReleases = { 13: 'VENTURA', 14: 'SONOMA', 15: 'SEQUOIA', 26: 'TAHOE', 27: 'GOLDEN GATE' }
 
-function desktopName(host, major) {
+// Prefer the distro's own ID over its base. Expand IDs that don't read like
+// their desktop names, then let new distributions use the same alphabet.
+const linuxNames = {
+  archlinux: 'ARCH', rhel: 'REDHAT', 'redhat-enterprise-linux': 'REDHAT',
+  linuxmint: 'LINUX MINT', pop: 'POP OS',
+  'opensuse-leap': 'OPENSUSE', 'opensuse-tumbleweed': 'OPENSUSE',
+  ol: 'ORACLE', amzn: 'AMAZON', unknown: 'LINUX'
+}
+
+function linuxName(id) {
+  if (typeof id !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(id)) return 'LINUX'
+  id = id.toLowerCase()
+  if (Object.hasOwn(linuxNames, id)) return linuxNames[id]
+  const name = id.replace(/[._-]+/g, ' ').trim().toUpperCase()
+  // Keep the first recognizable part of very long edition IDs.
+  return name.length <= 12 ? name : name.split(' ')[0].slice(0, 12)
+}
+
+function desktopName(host, release) {
+  if (host === 'linux') return linuxName(release)
   if (host === 'windows') return 'MICROSLOP'
   if (host !== 'macos') return 'OMARCHY'
-  if (!Number.isInteger(major) || major < 1 || major > 999) return 'MACOS'
-  return macOSReleases[major] || 'MACOS ' + major
+  if (!Number.isInteger(release) || release < 1 || release > 999) return 'MACOS'
+  return macOSReleases[release] || 'MACOS ' + release
 }
 
 function makeWordmark(name) {
@@ -75,7 +101,11 @@ function makeWordmark(name) {
   const rows = Array(10).fill('')
   for (const [i, letter] of [...name].entries()) {
     const glyph = blockLetters[letter]
-    const gap = i ? Math.max(0, tracking - (overhang[letter] || 0) - (name[i - 1] === 'H' ? 1 : 0)) : 0
+    // The original H fits inside the open side of C. Against a solid stroke
+    // like D in REDHAT, leave at least one empty column on either side.
+    const previous = name[i - 1]
+    const space = tracking - (overhang[letter] || 0) - (previous === 'H' ? 1 : 0)
+    const gap = i ? Math.max(previous === 'C' ? 0 : 1, space) : 0
     const width = glyph ? Math.max(...glyph.map(s => s.length)) : 5
     for (let y = 0; y < rows.length; y++) {
       rows[y] += ' '.repeat(gap) + (glyph?.[y] || '').padEnd(width)
@@ -103,7 +133,7 @@ const omarchyMark = makeWordmark('OMARCHY')
 
 function logoType(c, t, handoff, wordmark = omarchyMark) {
   const { width, height, pixels, lift } = wordmark
-  const cell = 332 / width
+  const cell = 332 / Math.max(width, 56)
   const sweep = (t * 15) % (width + 41) - 21
   for (let x = 0; x < lift.length; x++) lift[x] = .208 * Math.sin(x * .115 - t * 1.41)
 

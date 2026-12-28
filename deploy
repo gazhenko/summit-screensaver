@@ -2,9 +2,22 @@
 # Install a complete, self-contained release before switching either entry point.
 set -euo pipefail
 cd -- "$(dirname -- "$(readlink -f -- "$0")")"
-root="$HOME/.local/share/omarchy-agent-screensaver"
 bin="$HOME/.local/bin"
-commands=(omarchy-launch-screensaver summit-screensaver)
+root="$HOME/.local/share/summit"
+view=fullscreen
+node=node
+commands=(summit-screensaver)
+omarchy_root="$HOME/.local/share/omarchy-agent-screensaver"
+if [[ ${1:-} == uninstall ]]; then
+  if [[ $(readlink -- "$bin/summit-screensaver" || :) == "$omarchy_root/current/launch" ]]; then view=overlay; fi
+elif [[ -x build/overlay && ( -x /usr/bin/omarchy-launch-screensaver || ! -x build/fullscreen ) ]]; then
+  view=overlay
+fi
+if [[ $view == overlay ]]; then
+  root=$omarchy_root
+  node=/usr/bin/node
+  commands+=(omarchy-launch-screensaver)
+fi
 target="$root/current/launch"
 
 for name in "${commands[@]}"; do
@@ -26,18 +39,18 @@ fi
 
 case "${1:-}" in
   install)
-    if [[ ! -x /usr/bin/omarchy-launch-screensaver ]]; then
-      echo "Omarchy's packaged launcher is missing. Install Omarchy before using this installer." >&2
+    if [[ $view == overlay && ! -x /usr/bin/omarchy-launch-screensaver ]]; then
+      echo "Omarchy's launcher is missing. Use the Linux download for other desktops." >&2
       exit 1
     fi
-    /usr/bin/node -e 'require("node:sqlite")' || { echo 'Node.js with built-in SQLite is required.' >&2; exit 1; }
-    if ! build/overlay --dependencies >/dev/null 2>&1; then
-      echo 'Check the Summit binary and Qt dependencies with ldd build/overlay.' >&2
+    "$node" -e 'require("node:sqlite")' || { echo 'Node.js with built-in SQLite is required.' >&2; exit 1; }
+    if ! "build/$view" --dependencies >/dev/null 2>&1; then
+      echo "Check the Summit binary and Qt dependencies with ldd build/$view." >&2
       exit 1
     fi
     mkdir -p "$bin" "$root"
     release=$(mktemp -d "$root/release.XXXXXXXX")
-    install -m 755 build/{overlay,launch} "$release/"
+    install -m 755 "build/$view" build/launch "$release/"
     install -m 644 build/{run.cjs,feed.cjs,xe.cjs,activity.js,activity.sql,demo.js,index.html,player.js,graphics.js,lettering.js,summit.js,flight.js,summit.css} "$release/"
     touch "$release/.summit"
     ln -s "${release##*/}" "$root/.next-$$"
@@ -52,12 +65,12 @@ case "${1:-}" in
       if [[ -L "$bin/$name" ]]; then unlink "$bin/$name"; fi
     done
     if [[ -n "$previous" ]]; then unlink "$root/current"; fi
-    echo "Removed the Summit launcher. Omarchy will use its packaged screensaver."
+    echo "Removed the Summit launcher."
     ;;
   *) echo 'Usage: make install | make uninstall' >&2; exit 2 ;;
 esac
 if [[ -n "$previous" ]]; then
-  rm -f -- "$root/$previous"/{.summit,overlay,launch,run.cjs,feed.cjs,xe.cjs,activity.js,activity.sql,demo.js,index.html,player.js,graphics.js,lettering.js,summit.js,flight.js,summit.css}
+  rm -f -- "$root/$previous"/{.summit,overlay,fullscreen,launch,run.cjs,feed.cjs,xe.cjs,activity.js,activity.sql,demo.js,index.html,player.js,graphics.js,lettering.js,summit.js,flight.js,summit.css}
   rmdir -- "$root/$previous" 2>/dev/null || :
 fi
 if [[ $1 == uninstall ]]; then rmdir -- "$root" 2>/dev/null || :; fi

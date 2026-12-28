@@ -2,6 +2,12 @@
 set -euo pipefail
 here=$(dirname -- "$(readlink -f -- "$0")")
 stock=/usr/bin/omarchy-launch-screensaver
+view=overlay
+node=/usr/bin/node
+if [[ -x "$here/fullscreen" && ( ! -x "$here/overlay" || ! -x "$stock" ) ]]; then
+  view=fullscreen
+  node=node
+fi
 force=false
 check=false
 scene=flight
@@ -30,7 +36,7 @@ if [[ ${1:-} == --privacy ]]; then
   if [[ -f "$privacy" ]]; then echo 'Names hidden'; else echo 'Names visible'; fi
   exit 0
 fi
-if [[ ${1:-} == --stock ]]; then shift; exec "$stock" "$@"; fi
+if [[ $view == overlay && ${1:-} == --stock ]]; then shift; exec "$stock" "$@"; fi
 for arg in "$@"; do
   case "$arg" in
     force|--force|--demo) force=true ;;
@@ -43,20 +49,29 @@ for arg in "$@"; do
       echo '  summit-screensaver --scene flight|classic  Choose the scene for future runs'
       echo '  summit-screensaver --demo [--classic|--flight]  Preview either scene once'
       echo '  summit-screensaver --privacy on|off      Persistently hide or show task names'
-      echo '  summit-screensaver --check               Check the data and idle timers'
-      echo '  summit-screensaver --stock [options]     Use the original Omarchy screensaver'
-      exit ;;
-    *) exec "$stock" "$@" ;;
+      echo '  summit-screensaver --check               Check the distribution, data and session'
+      if [[ $view == overlay ]]; then
+        echo '  summit-screensaver --stock [options]     Use the original Omarchy screensaver'
+      fi
+      exit 0 ;;
+    *) if [[ $view == overlay ]]; then exec "$stock" "$@"; fi
+       echo 'Unknown option. Run summit-screensaver --help.' >&2; exit 2 ;;
   esac
 done
 set -- "$@" "--$scene"
 if [[ -f "$privacy" ]]; then set -- "$@" --private; fi
-if $check; then exec /usr/bin/node "$here/run.cjs" "$@"; fi
-if ! $force && [[ -f "$HOME/.local/state/omarchy/toggles/screensaver-off" ]]; then exit 0; fi
-# The lock covers both the System menu and idle launch paths, per Wayland session.
-: "${XDG_RUNTIME_DIR:?A desktop session is required}" "${WAYLAND_DISPLAY:?Wayland is required}"
+if $check; then exec "$node" "$here/run.cjs" "$view" "$@"; fi
+if [[ $view == overlay ]]; then
+  if ! $force && [[ -f "$HOME/.local/state/omarchy/toggles/screensaver-off" ]]; then exit 0; fi
+  : "${WAYLAND_DISPLAY:?Wayland is required}"
+fi
+# One instance per desktop session, including the Omarchy menu and idle paths.
+: "${XDG_RUNTIME_DIR:?A desktop session is required}"
+display=${WAYLAND_DISPLAY:-${DISPLAY:?A Wayland or X11 display is required}}
 umask 077
-exec 9>"$XDG_RUNTIME_DIR/summit-${WAYLAND_DISPLAY##*/}.lock"
+exec 9>"$XDG_RUNTIME_DIR/summit-${display##*/}.lock"
 flock -n 9 || exit 0
-if [[ -x "$here/overlay" && -x /usr/bin/node ]]; then exec /usr/bin/node "$here/run.cjs" "$@"; fi
+if [[ $view == fullscreen || ( -x "$here/overlay" && -x "$node" ) ]]; then
+  exec "$node" "$here/run.cjs" "$view" "$@"
+fi
 if $force; then exec "$stock" force; else exec "$stock"; fi

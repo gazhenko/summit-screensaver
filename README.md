@@ -28,6 +28,7 @@ Try [**Flight**](https://gazhenko.dev/summit-screensaver/?scene=flight) for a sl
 | Desktop | Download | Getting started |
 | --- | --- | --- |
 | [Omarchy](docs/INSTALL.md#omarchy) · x86-64 | [Tarball](https://github.com/gazhenko/summit-screensaver/releases/latest/download/Summit-Omarchy-x86_64.tar.gz) | Extract it, run `./deploy install`, then choose **System → Screensaver**. |
+| [Other Linux desktops](docs/INSTALL.md#other-linux-desktops) · x86-64 | [Tarball](https://github.com/gazhenko/summit-screensaver/releases/latest/download/Summit-Linux-x86_64.tar.gz) | Extract it, run `./deploy install`, then launch `summit-screensaver` on Wayland or X11. |
 | [macOS 13+](docs/INSTALL.md#macos) · Apple silicon and Intel | [Universal app](https://github.com/gazhenko/summit-screensaver/releases/latest/download/Summit-macOS-universal.zip) | Open **Summit** and use the mountain icon in the menu bar to choose an idle interval. |
 | [Windows 11](docs/INSTALL.md#windows) · x64 | [Windows app](https://github.com/gazhenko/summit-screensaver/releases/latest/download/Summit-Windows-x64.zip) | Extract the ZIP, open **Summit.exe**, then choose **Install or update** to register the screen saver. |
 
@@ -37,7 +38,7 @@ Try [**Flight**](https://gazhenko.dev/summit-screensaver/?scene=flight) for a sl
 
 Flight is the default. The camera glides past wooded islands, log cabins and their reflections. A trip through the valley takes 5 minutes and 20 seconds. Classic keeps the camera on the ridge. In both scenes the sun rises and sets once every five minutes.
 
-- **Omarchy** · Run `summit-screensaver --scene classic` or `summit-screensaver --scene flight`. Preview either without saving with `--demo --classic` or `--demo --flight`.
+- **Linux, including Omarchy** · Run `summit-screensaver --scene classic` or `summit-screensaver --scene flight`. Preview either without saving with `--demo --classic` or `--demo --flight`.
 - **macOS** · Click the mountain in the menu bar and choose **Scene → Classic** or **Scene → Flight**.
 - **Windows** · Open **Summit.exe**. Clear **Flight scene** for Classic or select it for Flight.
 
@@ -45,13 +46,13 @@ Flight is the default. The camera glides past wooded islands, log cabins and the
 
 - **See what’s moving.** Each active thread gets a title, provider, project, action and elapsed time. Pairs rotate every ten seconds, including delegated work and background monitors.
 - **Follow the load.** Three lines stretch across the lake in both scenes. A star marks each new reading, with the percentage and sensor name just below. Follow a line to the left for up to 30 seconds of history. It wraps around at the edge. A dash means the sensor is unavailable.
-- **Spot your desktop.** The rippling block letters spell [OMARCHY](https://gazhenko.dev/summit-screensaver/) on Omarchy, the running macOS release name on Mac (for example, [TAHOE](https://gazhenko.dev/summit-screensaver/?host=macos&version=26)) and [MICROSLOP](https://gazhenko.dev/summit-screensaver/?host=windows) on Windows.
+- **Spot your desktop.** Linux shows your distro in rippling block letters. Preview [OMARCHY](https://gazhenko.dev/summit-screensaver/), [ARCH](https://gazhenko.dev/summit-screensaver/?host=linux&distro=arch), [CACHYOS](https://gazhenko.dev/summit-screensaver/?host=linux&distro=cachyos), [REDHAT](https://gazhenko.dev/summit-screensaver/?host=linux&distro=rhel) or [UBUNTU](https://gazhenko.dev/summit-screensaver/?host=linux&distro=ubuntu). Mac shows its macOS release name, such as [TAHOE](https://gazhenko.dev/summit-screensaver/?host=macos&version=26). Windows gets [MICROSLOP](https://gazhenko.dev/summit-screensaver/?host=windows).
 - **Watch the light change.** Shooting stars cross the sky and the sun dips behind the ridge. Task rows change sides and the labels drift even when readings stay flat.
 - **Come back with a keypress.** Dismiss Summit with a key, mouse movement or click. Your desktop controls locking, sign-in and sleep.
 
 ## Privacy
 
-**Project and thread names appear before the computer locks.** Turn on **Hide project and task names** on Mac or Windows. On Omarchy, run `summit-screensaver --privacy on`. Provider names, short action labels, durations and metrics remain visible.
+**Project and thread names appear before the computer locks.** Turn on **Hide project and task names** on Mac or Windows. On Linux, run `summit-screensaver --privacy on`. Provider names, short action labels, durations and metrics remain visible.
 
 Summit reads the local T3 Code SQLite database in read-only mode. It uses activity metadata to label steps and never displays chat bodies, raw commands or tool output. No API key, network service or T3 extension is required. The [data guide](docs/DATA.md) explains the schema dependency, metric sources and unavailable states.
 

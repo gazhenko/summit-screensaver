@@ -9,7 +9,7 @@ body:
     id: platform
     attributes:
       label: Where did it happen?
-      options: [Omarchy, macOS, Windows, Browser demo]
+      options: [Omarchy, Other Linux, macOS, Windows, Browser demo]
     validations:
       required: true
   - type: input

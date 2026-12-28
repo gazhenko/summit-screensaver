@@ -21,8 +21,8 @@ function resize() {
   lastFrame = -1000
 }
 
-window.updateSummit = (data, host = 'omarchy', major) => {
-  const name = desktopName(host, major)
+window.updateSummit = (data, host = 'omarchy', release) => {
+  const name = desktopName(host, release)
   if (wordmark.name !== name) wordmark = makeWordmark(name)
   scene = data.scene === 'classic' ? 'classic' : 'flight'
   if (data.demo) {
@@ -52,6 +52,7 @@ function frame(now) {
     draw({ c, w, h, data: { history: metricHistory, ...active, now: clock, wordmark }, t, cache })
     if (!window.summitReady) {
       window.summitReady = true
+      document.title = 'Summit · ' + wordmark.name + ' · ' + (scene === 'flight' ? 'Flight' : 'Classic')
       const painted = 'painted:' + scene + ':' + wordmark.name
       window.chrome?.webview?.postMessage(painted)
       window.webkit?.messageHandlers?.summit?.postMessage(painted)
