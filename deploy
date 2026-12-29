@@ -51,7 +51,7 @@ case "${1:-}" in
     mkdir -p "$bin" "$root"
     release=$(mktemp -d "$root/release.XXXXXXXX")
     install -m 755 "build/$view" build/launch "$release/"
-    install -m 644 build/{run.cjs,feed.cjs,xe.cjs,activity.js,activity.sql,demo.js,index.html,player.js,graphics.js,lettering.js,summit.js,flight.js,summit.css} "$release/"
+    install -m 644 build/{run.cjs,feed.cjs,xe.cjs,activity.js,activity.sql,demo.js,index.html,player.js,graphics.js,lettering.js,blood.js,renderer.js,summit.js,flight.js,summit.css} "$release/"
     touch "$release/.summit"
     ln -s "${release##*/}" "$root/.next-$$"
     mv -Tf "$root/.next-$$" "$root/current"
@@ -70,7 +70,7 @@ case "${1:-}" in
   *) echo 'Usage: make install | make uninstall' >&2; exit 2 ;;
 esac
 if [[ -n "$previous" ]]; then
-  rm -f -- "$root/$previous"/{.summit,overlay,fullscreen,launch,run.cjs,feed.cjs,xe.cjs,activity.js,activity.sql,demo.js,index.html,player.js,graphics.js,lettering.js,summit.js,flight.js,summit.css}
+  rm -f -- "$root/$previous"/{.summit,overlay,fullscreen,launch,run.cjs,feed.cjs,xe.cjs,activity.js,activity.sql,demo.js,index.html,player.js,graphics.js,lettering.js,blood.js,renderer.js,summit.js,flight.js,summit.css}
   rmdir -- "$root/$previous" 2>/dev/null || :
 fi
 if [[ $1 == uninstall ]]; then rmdir -- "$root" 2>/dev/null || :; fi

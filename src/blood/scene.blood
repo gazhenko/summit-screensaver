@@ -1,0 +1,122 @@
+namespace summit
+
+priv const TAU: f64 = 6.283185307179586
+priv const PHASE: f64 = TAU / 1024.0
+
+// Keep the original unsigned LCG sequence across every desktop and the demo.
+@overflow(wrap)
+priv fn random(mut state: u32) -> f64 {
+    state = state * 1664525 + 1013904223
+    state.to_f64() / 4294967296.0
+}
+
+priv fn smooth(value: f64) -> f64 {
+    let x = value.max(0.0).min(1.0)
+    x * x * (3.0 - 2.0 * x)
+}
+
+priv fn shore(z: f64) -> f64 {
+    26.0 * (2.0 * PHASE * z).sin() + 12.0 * (4.0 * PHASE * z + 0.6).sin()
+}
+
+priv fn route(z: f64) -> f64 {
+    shore(z) + 6.0 * (5.0 * PHASE * z + 0.1).sin()
+}
+
+@derive(Copy)
+priv struct Eye {
+    x: f64
+    y: f64
+    z: f64
+    sin: f64
+    cos: f64
+}
+
+priv fn camera(t: f64) -> Eye {
+    let z = t * 3.2
+    let x = route(z)
+    let yaw = (route(z + 84.0) - x).atan2(100.0) + 0.055 * (t * 0.098).sin()
+    let y = 14.5 + 4.2 * (0.089 * t - 0.25).sin() - 1.9 * (0.17 * t).cos()
+    Eye { x, y, z, sin: yaw.sin(), cos: yaw.cos() }
+}
+
+@export("summit_camera")
+pub fn export_camera(mut out: [f64], t: f64) {
+    let eye = camera(t)
+    out[0] = eye.x
+    out[1] = eye.y
+    out[2] = eye.z
+    out[3] = eye.sin
+    out[4] = eye.cos
+}
+
+test "camera crosses a kilometre without jumping at the seam" {
+    let a = camera(319.95)
+    let b = camera(320.0)
+    assert (b.z - a.z - 0.16).abs() < 0.000001
+    assert (b.x - a.x).abs() < 0.16
+    assert b.y > 8.0
+}
+
+// Both scenes use a five-minute solar orbit. Compute the task rectangle
+// against the ridge first so the camera bob never shifts the labels or sun.
+@export("summit_scene")
+pub fn compose(mut out: [f64], w: f64, h: f64, t: f64, flight: bool) {
+    let portrait = w / h < 1.15
+    let level = h * (if portrait { 0.70 } else { 0.678 })
+    let horizon = level + (t * 0.16).sin() * 13.0
+    let radius: f64 = if portrait { 110.0 } else { 122.0 }
+    let time = t + 34.0
+    let phase = time - (time / 300.0).floor() * 300.0
+    let angle = TAU * phase / 300.0
+    let dip = (1.0 - angle.cos()) * 0.5
+    let lift = 1.0 - dip * dip.sqrt()
+    let daylight = smooth((lift - 0.08) / 0.84)
+    let side: f64 = if phase < 150.0 { 1.0 } else { -1.0 }
+    let half = if phase < 150.0 { phase } else { phase - 150.0 }
+    let sun = w * 0.5 + (w * 0.33).min(w * 0.5 - radius - 32.0) * angle.sin()
+
+    let zoom = if portrait { (w / 700.0).min(h / 980.0).min(1.27) } else { 1.0 }
+    let width = if portrait { 596.0 } else { (w * 0.458).min(821.0) }
+    let pad = if portrait { (w - width * zoom) * 0.5 } else { w * 0.079 }
+    let sweep = (0.254 * t + 0.42).sin() * (if portrait { pad * 0.52 } else { w * 0.031 })
+    let edge = if !portrait && daylight > 0.5 { sun.max(w - sun) - radius - 26.0 } else { w }
+    zoom = zoom.min((edge - w * 0.045) / width)
+    let x = if side > 0.0 { (pad + sweep).min(edge - width * zoom) }
+        else { (w - pad - width * zoom + sweep).max(w - edge) }
+    let low = if portrait { 36.0 + (h - 1020.0) * 0.17 } else { 36.0 + (h - 810.0) * 0.22 }
+    let high = if portrait {
+        (horizon - 2.0 * radius - 128.0 - 276.0 * zoom).min(low + 48.0 + (h - 1020.0) * 0.185)
+    } else { horizon - (if side > 0.0 { 462.0 } else { 486.0 }) }
+    let top = low + (high - low) * (0.5 + 0.5 * (t * 0.372 + 1.0).sin())
+    if flight && !portrait {
+        let original = zoom
+        zoom = zoom.min(0.93)
+        top = 27.0 + (top - 33.0) * 0.6
+        if side < 0.0 { x += width * (original - zoom) }
+    }
+
+    let waterline = if flight { h * (if portrait { 0.65 } else { 0.567 }) } else { level }
+    let disc = if !flight { radius } else if portrait { 96.0 } else { 102.0 }
+    let rise: f64 = if !flight { 226.0 } else if portrait { 132.0 } else { 204.0 }
+    out[0] = if flight { waterline + (t * 0.13).sin() * 13.0 } else { horizon }
+    out[1] = w * 0.5 + (w * 0.33).min(w * 0.5 - disc - 32.0) * angle.sin()
+    out[2] = waterline + disc + 16.0 - (disc + 16.0 + rise) * lift
+    out[3] = disc
+    out[4] = daylight
+    out[5] = side
+    out[6] = half.min(150.0 - half)
+    out[7] = x
+    out[8] = top
+    out[9] = zoom
+    out[10] = width
+}
+
+test "daylight repeats exactly while the horizon moves" {
+    let a: [f64; 11] = [0.0; 11]
+    let b: [f64; 11] = [0.0; 11]
+    compose(mut a, 1440.0, 810.0, 2.0, true)
+    compose(mut b, 1440.0, 810.0, 302.0, true)
+    assert a[0] != b[0]
+    assert a[1] == b[1] && a[2] == b[2] && a[4] == b[4]
+}

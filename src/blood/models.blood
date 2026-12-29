@@ -1,0 +1,123 @@
+namespace summit
+
+// Canvas ImageData is little-endian RGBA in WebAssembly.
+priv fn blend(rgb: u32, tint: u32, f: f64, alpha: u32 = 255) -> u32 {
+    let r = (rgb >> 16).to_f64() * (1.0 - f) + (tint >> 16).to_f64() * f
+    let g = ((rgb >> 8) & 255).to_f64() * (1.0 - f) + ((tint >> 8) & 255).to_f64() * f
+    let b = (rgb & 255).to_f64() * (1.0 - f) + (tint & 255).to_f64() * f
+    (alpha << 24) | (b.to_u32() << 16) | (g.to_u32() << 8) | r.to_u32()
+}
+
+priv fn palette() -> Vec<u32> {
+    let colors: [u32; 14] = [
+        0x161735, 0x292148, 0x44305e, 0x6c3f71, 0x35264d, 0x543464, 0x895175,
+        0xc46b81, 0x060b1d, 0x0c112a, 0x141636, 0x221e49, 0x39285a, 0x644061
+    ]
+    let lut = Vec.filled<u32>(320 * 32, 0)
+    for d in 0..320 {
+        let mist = ((d.to_f64() - 14.0) / 375.0).max(0.0).pow(1.08)
+        for i in 0..colors.len() {
+            lut[d * 32 + i] = blend(colors[i], 0x71518d, mist)
+            lut[d * 32 + i + 16] = blend(colors[i], 0x6a3e75, 0.28 + mist * 0.65)
+        }
+    }
+    lut
+}
+
+// Store each 32 by 64 cutout by column. The last two bytes per column
+// delimit the occupied vertical span, measured up from the trunk.
+priv const COLUMN_BYTES: u32 = 66
+priv const TREE_BYTES: u32 = 32 * COLUMN_BYTES
+
+priv fn conifers() -> Vec<u8> {
+    let seed: u32 = 532
+    let pixels = Vec.filled<u8>(12 * 2048, 0)
+    for n in 0..12 {
+        let offset = n.to_i32() * 2048
+        for row in 0..64 {
+            let i = offset + row.to_i32() * 32
+            if row > 35 { pixels[(i + 14).to_u32()] = 8 }
+            pixels[(i + 15).to_u32()] = 8
+            pixels[(i + 16).to_u32()] = 8
+        }
+        let breadth = 0.16 + random(mut seed) * 0.092
+        for j in 0..8 {
+            let tier = 7.0 - j.to_f64()
+            let tip = (tier * 5.4).round()
+            let base = tip + 7.0 + tier * 1.82
+            for row in tip.to_i32()..base.ceil().to_i32() {
+                let v = (row.to_f64() - tip) / (base - tip)
+                let branches = (base * breadth * v.pow(1.32) + random(mut seed) * 1.6).to_i32()
+                for k in -branches..=branches {
+                    let droop = k.abs().to_f64() / (branches + 1).to_f64()
+                    let y = row + (droop * 3.0 + random(mut seed) * 1.4).to_i32()
+                    let side = if n % 2 == 1 { k } else { -k }
+                    let light = (0.65 - v) * 0.9 + side.to_f64() * 0.085 + random(mut seed) * 0.5
+                    let color: u8 = if light > 0.98 { 13 } else if light > 0.78 { 12 }
+                        else if light > 0.55 { 11 } else if light > 0.28 { 10 } else { 9 }
+                    pixels[(offset + y * 32 + 16 + k).to_u32()] = color
+                }
+            }
+        }
+    }
+    let atlas = Vec.filled<u8>(12 * TREE_BYTES.to_u64(), 0)
+    for column in 0..384 {
+        let start: u64 = 64
+        let stop: u64 = 0
+        for k in 0..64 {
+            let y = 63 - k
+            let ink = pixels[(column / 32) * 2048 + y * 32 + column % 32]
+            if ink == 0 { continue }
+            atlas[column * COLUMN_BYTES.to_u64() + y] = ink
+            start = std.num.min(start, k)
+            stop = k + 1
+        }
+        atlas[column * COLUMN_BYTES.to_u64() + 64] = start.to_u8()
+        atlas[column * COLUMN_BYTES.to_u64() + 65] = stop.to_u8()
+    }
+    atlas
+}
+
+@derive(Copy)
+priv struct Block {
+    x: f64
+    y: f64
+    z: f64
+    color: u32
+}
+
+priv fn cabin_model() -> Vec<Block> {
+    let blocks = Vec.new<Block>()
+    for z in -7i32..=7 {
+        for x in -8i32..=8 {
+            let roof = 14 - x.abs()
+            for y in 0..=roof {
+                let color: u32 = 0
+                if y >= roof - 1 {
+                    color = if y < roof { 0x17132b } else if x < 0 { 0x57345b } else { 0x9f5367 }
+                    if y == roof && (z == -7 || x == 0) { color = 0xd37770 }
+                } else if x.abs() <= 6 && z.abs() <= 5 {
+                    if x.abs() != 6 && z.abs() != 5 { continue }
+                    let pane = if z == -5 { x.abs() } else { z.abs() }
+                    let glass = (pane == 2 || pane == 4) && y >= 2 && y <= 4
+                    let attic = y >= 8 && y < 10 && x.abs() <= 1
+                    if glass || attic {
+                        color = if y % 2 == 1 { 0xffe699 } else { 0xffae56 }
+                    } else {
+                        color = if y == 0 || x == 0 { 0x171328 } else if y % 2 == 1 { 0x63344b } else { 0x422540 }
+                    }
+                } else { continue }
+                blocks.push(Block { x: x.to_f64() * 0.5, y: y.to_f64() * 0.5 + 1.7, z: z.to_f64() * 0.5, color })
+            }
+        }
+    }
+    for z in 0..2 {
+        for x in 3..=4 {
+            for y in 10..16 {
+                let color: u32 = if y == 15 { 0xc6746b } else { 0x3c253e }
+                blocks.push(Block { x: x.to_f64() * 0.5, y: y.to_f64() * 0.5 + 1.7, z: z.to_f64() * 0.5, color })
+            }
+        }
+    }
+    blocks
+}

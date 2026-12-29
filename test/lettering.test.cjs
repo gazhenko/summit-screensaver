@@ -56,7 +56,8 @@ test('every desktop name fits the original footprint, including glints and the t
       save() {}, restore() {},
       scale(x, y) { sx = x; sy = y },
       createLinearGradient() { return { addColorStop() {} } },
-      fillRect(x, y, w, h) {
+      beginPath() {}, fill() {},
+      rect(x, y, w, h) {
         right = Math.max(right, (x + w) * sx)
         assert.ok((y + h) * sy < 95, name + ' overlaps the first task')
       }
@@ -68,7 +69,7 @@ test('every desktop name fits the original footprint, including glints and the t
 
 // Exercise the actual player entry points with synthetic data. The scene
 // functions capture what the player sends to the canvas on each frame.
-function player(host, release) {
+async function player(host, release, initial) {
   let receive, nextFrame, drawn
   const replies = []
   const webview = {
@@ -80,32 +81,45 @@ function player(host, release) {
   if (host === 'macos') window.webkit = { messageHandlers: { summit: webview } }
   const draw = scene => ({ data }) => { drawn = { scene, data } }
   const context = vm.createContext({
-    window, document: { querySelector: () => ({ getContext: () => ({ save() {}, restore() {}, setTransform() {} }) }) },
+    window, renderer: { ready: Promise.resolve() },
+    document: { querySelector: () => ({ getContext: () => ({ save() {}, restore() {}, setTransform() {} }) }) },
     innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1, performance,
     addEventListener() {}, requestAnimationFrame(callback) { nextFrame = callback },
     flight: { draw: draw('flight') }, summit: draw('classic')
   })
   for (const source of [lettering, read('activity'), read('demo'), read('player')]) vm.runInContext(source, context)
-  nextFrame(0)
-  assert.equal(drawn, undefined, 'no Omarchy flash while waiting for the host')
-  let time = 0
-  return { replies, send(data) {
+  function update(data) {
     if (host === 'windows') receive({ data })
     else if (host === 'macos' || host === 'linux') window.updateSummit(data, host, release)
     else window.updateSummit(data)
+  }
+  if (initial) update(initial)
+  assert.equal(nextFrame, undefined, 'wait for WebAssembly before requesting a frame')
+  await context.renderer.ready
+  nextFrame(0)
+  if (!initial) assert.equal(drawn, undefined, 'no Omarchy flash while waiting for the host')
+  let time = 0
+  return { replies, first: drawn, send(data) {
+    update(data)
     nextFrame(time += 1000)
     return drawn
   } }
 }
 
-test('native previews and live scenes keep the host heading separate from sample and task data', () => {
+test('a host update during compilation supplies the first frame without a second message', async () => {
+  const { first, replies } = await player('windows', null, { scene: 'classic', demo: true })
+  assert.equal(first.scene, 'classic')
+  assert.deepEqual(replies, ['painted:classic:MICROSLOP'])
+})
+
+test('native previews and live scenes keep the host heading separate from sample and task data', async () => {
   for (const [host, release, expected] of [
     ['omarchy', null, 'OMARCHY'], ['windows', null, 'MICROSLOP'],
     ...Object.entries(distributions).map(([id, name]) => ['linux', id, name]),
     ['macos', 26, 'TAHOE'], ['macos', 15, 'SEQUOIA'], ['macos', 28, 'MACOS 28']
   ]) {
     for (const scene of ['flight', 'classic']) {
-      const { send, replies } = player(host, release)
+      const { send, replies } = await player(host, release)
       const preview = send({ scene, demo: true })
       assert.equal(preview.scene, scene)
       const heading = preview.data.wordmark

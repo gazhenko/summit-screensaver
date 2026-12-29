@@ -1,0 +1,149 @@
+namespace summit
+
+// Draw the ridges into one RGBA buffer per layer. The browser uploads the
+// finished image once and uses it for parallax in both scenes.
+priv fn ridge(mut pixels: [u32], wide: u32, height: u32, ground: i32, mut seed: u32,
+              knots: [f64], base: u32, light: u32, shade: u32, size: f64, trees: f64 = 0.0) {
+    let heights = Vec.with_capacity<i32>(wide.to_u64())
+    let j: u32 = 0
+    for col in 0..wide {
+        let x = col.to_f64()
+        let u = x / (wide - 1).to_f64()
+        while knots[j + 2] < u { j += 2 }
+        let fraction = (u - knots[j]) / (knots[j + 2] - knots[j])
+        let noise = (x * 0.4 + size).sin() * 0.27 + (x * 0.187).sin() * 0.45
+            + (x * 0.71).sin() * 0.125 + (random(mut seed) - 0.5) * 0.4
+        let level = knots[j + 1] + (knots[j + 3] - knots[j + 1]) * fraction + noise * size
+        heights.push(ground - (level + 0.5).floor().to_i32())
+    }
+    for x in 0..wide {
+        let top = heights[x]
+        for y in std.num.max(0, top).to_u32()..height {
+            pixels[y * wide + x] = base
+        }
+        let right = heights[std.num.min(wide - 1, x + 3)]
+        let left = heights[std.num.max(x, 3) - 3]
+        let slope = if x.to_f64() < wide.to_f64() * 0.73 { right - left } else { left - right }
+        if slope > 0 || random(mut seed) < 0.13 {
+            let cap = (random(mut seed) * 3.0).round().to_i32() + 1
+            for y in top..(top + cap) {
+                if y.to_u32() < height { pixels[y.to_u32() * wide + x] = light }
+            }
+        }
+        for k in 1..std.num.min(64, height.to_i32() - top) {
+            let texture = (x.to_f64() * 0.23 + k.to_f64() * 0.16).sin()
+                + ((x.to_f64() + k.to_f64() * 0.29) * 0.9).sin()
+            if random(mut seed) * 72.0 + k.to_f64() < 16.0 + texture * 9.0 + slope.to_f64() * 2.0 {
+                if top + k < 0 { continue }
+                let ink = if (x + k.to_u32()) % 2 == 1 && slope > 1 { light } else { shade }
+                pixels[(top + k).to_u32() * wide + x] = ink
+            }
+        }
+    }
+    if trees == 0.0 { return }
+    let x: u32 = 0
+    while x < wide {
+        let mult = (((x.to_f64() / wide.to_f64() - 0.5).abs() - 0.21).abs() * 5.0).min(1.0)
+        let r = random(mut seed)
+        let n = 1 + (trees * (0.11 + r * r) * mult).to_i32()
+        let top = heights[x] - n
+        for y in top..(heights[x] + 2) {
+            if y.to_u32() >= height { continue }
+            let p = y.to_u32() * wide + x
+            pixels[p] = base
+            if n >= 32 && x + 1 < wide { pixels[p + 1] = base }
+        }
+        for k in 2..(n.to_f64() * 0.95).ceil().to_i32() {
+            let branch = (k.to_f64() * 0.208 * (0.54 + (k % 5).to_f64() * 0.11) + random(mut seed)).to_i32()
+            let y = top + k
+            let a = x.to_i32() - branch
+            let b = x.to_i32() + branch
+            if y.to_u32() < height {
+                for col in std.num.max(0, a)..=std.num.min(wide.to_i32() - 1, b) {
+                    pixels[y.to_u32() * wide + col.to_u32()] = base
+                }
+            }
+            if k % 3 != 0 && branch >= 2 && (y + 1).to_u32() < height {
+                let p = (y + 1).to_u32() * wide
+                if a > 0 { pixels[p + a.to_u32() - 1] = base }
+                if b + 1 < wide.to_i32() { pixels[p + b.to_u32() + 1] = base }
+            }
+        }
+        x += 1 + (random(mut seed) * trees * 0.13).to_u32()
+    }
+}
+
+@export("summit_landscape")
+pub fn landscape(mut pixels: [u32], wide: u32, foreground: bool) {
+    for p in mut pixels { p = 0 }
+    if !foreground {
+        let seed: u32 = 893
+        ridge(mut pixels, wide, 116, 116, mut seed,
+              [0.0, 22.0, 0.16, 40.0, 0.21, 29.0, 0.32, 42.0, 0.4, 34.0, 0.52, 55.0, 0.58, 42.0, 0.63, 58.0, 0.69, 32.0, 0.73, 37.0, 0.84, 68.0, 0.9, 47.0, 0.99, 64.0, 1.0, 60.0],
+              0xff785696, 0xff8f9af0, 0xff8a75bd, 5.0)
+        ridge(mut pixels, wide, 116, 116, mut seed,
+              [0.0, 29.0, 0.23, 17.0, 0.35, 26.0, 0.42, 22.0, 0.48, 35.0, 0.525, 27.0, 0.592, 68.0, 0.62, 56.0, 0.634, 59.0, 0.709, 25.0, 0.76, 19.0, 0.84, 45.0, 0.87, 39.0, 0.95, 69.0, 1.0, 46.0],
+              0xff743e60, 0xff9271cb, 0xff825596, 5.0)
+        ridge(mut pixels, wide, 116, 116, mut seed,
+              [0.0, 42.0, 0.22, 20.0, 0.37, 35.0, 0.43, 16.0, 0.507, 41.0, 0.53, 37.0, 0.57, 42.0, 0.637, 17.0, 0.66, 21.0, 0.705, 11.0, 0.775, 9.0, 0.81, 20.0, 0.89, 46.0, 0.94, 32.0, 1.0, 39.0],
+              0xff5b2c3c, 0xff835185, 0xff733d61, 4.0)
+        ridge(mut pixels, wide, 116, 116, mut seed,
+              [0.0, 18.0, 0.21, 30.0, 0.34, 14.0, 0.46, 24.0, 0.56, 14.0, 0.59, 19.0, 0.64, 8.0, 0.7, 3.0, 0.76, 4.0, 0.81, 9.0, 0.84, 6.0, 0.9, 19.0, 1.0, 27.0],
+              0xff4c222a, 0xff633550, 0xff5e2d41, 2.0, 5.0)
+    } else {
+        let seed: u32 = 205
+        ridge(mut pixels, wide, 163, 50, mut seed,
+              [0.0, 37.0, 0.12, 23.0, 0.2, -8.0, 0.28, -30.0, 0.37, -21.0, 0.48, 6.0, 0.55, -4.0, 0.62, -18.0, 0.7, -28.0, 0.78, -32.0, 0.88, -8.0, 0.96, 2.0, 1.0, 7.0],
+              0xff401d20, 0xff613040, 0xff512632, 3.0, 10.0)
+        ridge(mut pixels, wide, 163, 50, mut seed,
+              [0.0, 8.0, 0.14, -11.0, 0.23, -41.0, 0.32, -45.0, 0.42, -20.0, 0.49, -11.0, 0.61, -29.0, 0.705, -44.0, 0.785, -43.0, 0.9, -30.0, 0.94, -12.0, 1.0, -6.0],
+              0xff2e1412, 0xff421d20, 0xff3e1c20, 2.0, 21.0)
+        ridge(mut pixels, wide, 163, 50, mut seed,
+              [0.0, -20.0, 0.15, -39.0, 0.24, -62.0, 0.34, -59.0, 0.45, -41.0, 0.6, -54.0, 0.71, -62.0, 0.81, -56.0, 0.91, -43.0, 1.0, -32.0],
+              0xff200d09, 0xff2d1410, 0xff2a1310, 3.0, 39.0)
+    }
+}
+
+// Snap the 57 ripple bands to the Classic grid, one pixel per two units.
+// The last band starts at 56 * 2.5 = 140, so the strip needs 71 rows.
+@export("summit_lake")
+pub fn lake(mut pixels: [u32], cols: u32, width: f64, t: f64, sun: f64, daylight: f64) {
+    for p in mut pixels { p = 0xff502439 }
+    let seed: u32 = 264
+    for i in 0..(width * 0.55).ceil().to_u32() {
+        let y = (random(mut seed) * 57.0).floor() * 2.5
+        let x = random(mut seed) * width + 12.0 * (t * 1.44 + i.to_f64()).sin()
+        let flare = (x - sun).abs() < (y * 0.39 + 30.0 + random(mut seed) * 38.0) * daylight
+        let bright = random(mut seed) < 0.45
+        let color: u32 = if flare {
+            if bright { 0xff8799ff } else { 0xff7d52bb }
+        } else {
+            if bright { 0xff754269 } else { 0xff6c334d }
+        }
+        let length = 5.0 + (random(mut seed) * 28.0).floor()
+        let left = (x * 0.5).round().to_u32()
+        let right = std.num.min(cols, ((x + length) * 0.5).round().to_u32())
+        let start = (y * 0.5).round().to_u32() * cols
+        for col in left..right {
+            pixels[start + col] = color
+        }
+    }
+}
+
+test "both ridges are transparent above and opaque below" {
+    for i in 0..2 {
+        let height: u64 = if i == 0 { 116 } else { 163 }
+        let pixels = Vec.filled<u32>(640 * height, 0)
+        landscape(mut pixels, 640, i == 1)
+        assert pixels[0] == 0
+        assert pixels[pixels.len() - 1] != 0
+    }
+}
+
+test "the lake clips waves at both edges of the Classic grid" {
+    let strip = Vec.filled<u32>(380 * 71, 0)
+    lake(mut strip, 380, 760.0, 2.0, 570.0, 1.0)
+    for pixel in strip {
+        assert (pixel >> 24) == 255
+    }
+}

@@ -1,0 +1,6 @@
+Package {
+    name: "summit"
+    toolchain: "0.0.26"
+    caps: []
+    ffi: Ffi { symbols: ["summit_*"] }
+}

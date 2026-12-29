@@ -8,12 +8,14 @@
   <meta property="og:title" content="Summit · A screensaver for T3 Code">
   <meta property="og:description" content="Watch your agents from a mountain lake. Try the interactive sample.">
   <meta property="og:image" content="https://gazhenko.dev/summit-screensaver/summit.png">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
   <title>Summit · A screensaver for T3 Code</title>
   <link rel="icon" href="icon.svg">
   <link rel="stylesheet" href="site.css">
   <script defer src="graphics.js"></script>
   <script defer src="lettering.js"></script>
+  <script defer src="blood.js"></script>
+  <script defer src="renderer.js"></script>
   <script defer src="summit.js"></script>
   <script defer src="flight.js"></script>
   <script defer src="demo.js"></script>

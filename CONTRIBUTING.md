@@ -6,6 +6,22 @@ For a bug or feature, [open an issue](https://github.com/gazhenko/summit-screens
 
 Use Node.js 24 or newer with the built-in SQLite module. Run `node --test` in the checkout. There are no npm packages to install. Tests construct a temporary database with fictional work.
 
+### Blood renderer
+
+Flight and Classic use the same local WebAssembly module on every platform. The checked-in `src/blood.js` includes the compiled module and its notices so the player and demo work offline. Building a desktop host does not require a Blood compiler.
+
+To change the renderer, edit `src/blood/`. Use [Anomaly Blood 0.0.26](https://github.com/anomalyco/blood/releases/tag/v0.0.26), Clang and `wasm-ld`. Keep the compiler and its bundled standard library together. Put `blood` on your PATH or set `BLOOD` to its absolute path. The Makefile also recognizes a release unpacked into `build/tools/blood-0.0.26/`. This directory is removed by `make clean`. The current module was built with Clang 22.1.8. Set `BLOOD_CC` to select a different Clang driver.
+
+```sh
+make blood
+node --test
+make -j2 check
+```
+
+`make blood` tests, checks and lints the Blood package, compiles it for wasm32 and regenerates `src/blood.js`. Include that file with changes to the source. Node tests check the source fingerprint, the module's imports and Flight color and depth buffers against the original renderer.
+
+Run `make benchmark` with Chromium and the Git history containing `28c06ce`. Set `CHROMIUM` if the executable has a different name. The benchmark alternates the original and current renderers in one headless Chromium process. It uses synthetic activity, 12 warm-up frames and 160 measured frames per scene at 1920×1080. Each measurement includes a one-pixel readback to finish software Canvas drawing. It excludes startup, the native desktop compositor and the data feed.
+
 ### Omarchy
 
 Install Make, GCC, pkg-config and the Arch packages `qt6-webengine`, `qt6-wayland`, `layer-shell-qt` and `nodejs`. Use a regular account in a Wayland session.
@@ -37,8 +53,9 @@ Use an x64 Visual Studio developer PowerShell with the C++ desktop tools, a Wind
 | Path | Responsibility |
 | --- | --- |
 | `src/activity.sql`, `src/activity.js` | Shared read-only projection and activity labels |
-| `src/graphics.js`, `src/lettering.js`, `src/summit.js`, `src/player.js` | Classic landscape, shared lettering and graphs, sample events and scene selection |
-| `src/flight.js` | Flight camera, terrain, trees, voxel cabins, reflections and depth buffers |
+| `src/blood/` | Flight camera, terrain, trees, cabins, depth buffers, reflections, Classic ridges and lake, solar orbit and task layout |
+| `src/renderer.js`, `scripts/blood.cjs` | WebAssembly memory, Canvas uploads and offline module generation |
+| `src/graphics.js`, `src/lettering.js`, `src/summit.js`, `src/flight.js`, `src/player.js` | Canvas layers, sky, lettering, charts and scene selection |
 | `src/demo.js`, `site/` | Explicit sample data and the interactive website |
 | `src/overlay.cpp`, `src/run.cjs`, `src/feed.cjs`, `src/xe.cjs` | Linux distribution detection, Qt windows, Omarchy handoff and Linux counters |
 | `native/feed.hpp`, `scripts/embed.cjs` | Shared SQLite reader and offline page generation for Mac and Windows |

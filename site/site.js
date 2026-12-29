@@ -1,6 +1,6 @@
 'use strict'
 
-;(() => {
+renderer.ready.then(() => {
   const get = id => document.getElementById(id)
   const stage = get('scene')
   const canvas = document.querySelector('canvas')
@@ -150,4 +150,4 @@
       get('status').textContent = 'Select Copy to continue'
     }
   }
-})()
+})

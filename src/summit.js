@@ -1,98 +1,5 @@
 'use strict'
 
-// Pixel art is drawn on a low-resolution grid. The sun, stars, reflections
-// and treeline use separate layers so the silhouettes remain crisp in motion.
-function landscape(width, foreground) {
-  const rand = randomSeed(foreground ? 205 : 893)
-  const wide = Math.round(width / 2.6), height = foreground ? 163 : 116
-  const ground = foreground ? 50 : height
-  return layer(wide, height, c => {
-    function ridge(knots, base, light, shade, size, trees = 0) {
-      const heights = []
-      for (let x = 0, j = 0; x < wide; x++) {
-        const u = x / (wide - 1)
-        while (knots[j + 2] < u) j += 2
-        const fraction = (u - knots[j]) / (knots[j + 2] - knots[j])
-        const noise = Math.sin(x * .4 + size) * .27 + Math.sin(x * .187) * .45 + Math.sin(x * .71) * .125 + (rand() - .5) * .4
-        const level = knots[j + 1] + (knots[j + 3] - knots[j + 1]) * fraction + noise * size
-        heights.push(ground - Math.round(level))
-      }
-      for (let x = 0; x < wide; x++) {
-        const top = heights[x]
-        c.fillStyle = base
-        c.fillRect(x, top, 1, height - top)
-        const slope = (heights[Math.min(wide - 1, x + 3)] - heights[Math.max(0, x - 3)]) * (x < wide * .73 ? 1 : -1)
-        if (slope > 0 || rand() < .13) {
-          c.fillStyle = light
-          c.fillRect(x, top, 1, Math.round(rand() * 3) + 1)
-        }
-        for (let k = 1; k < Math.min(64, height - top); k++) {
-          const texture = Math.sin(x * .23 + k * .16) + Math.sin((x + k * .29) * .9)
-          if (rand() * 72 + k < 16 + texture * 9 + slope * 2) {
-            c.fillStyle = (x + k) % 2 && slope > 1 ? light : shade
-            c.fillRect(x, top + k, 1, 1)
-          }
-        }
-      }
-      if (!trees) return
-      function pine(x, baseY, n) {
-        const thick = n >= 32 ? 2 : 1
-        c.fillStyle = base
-        c.fillRect(x, baseY - n, thick, n + 2)
-        for (let j = 2; j < n * .95; j++) {
-          const branch = Math.floor(j * .208 * (.54 + (j % 5) * .11) + rand())
-          const y = baseY - n + j
-          c.fillRect(x - branch, y, branch * 2 + 1, 1)
-          if (j % 3 && branch >= 2) {
-            c.fillRect(x - branch - 1, y + 1, 1, 1)
-            c.fillRect(x + branch + 1, y + 1, 1, 1)
-          }
-        }
-      }
-      for (let x = 0; x < wide; x += 1 + Math.floor(rand() * trees * .13)) {
-        const mult = Math.min(1, Math.abs(Math.abs(x / wide - .5) - .21) * 5)
-        const n = 1 + Math.floor(trees * (.11 + rand() ** 2) * mult)
-        pine(x, heights[x], n)
-      }
-    }
-    if (!foreground) {
-      ridge([0,22,.16,40,.21,29,.32,42,.4,34,.52,55,.58,42,.63,58,.69,32,.73,37,.84,68,.9,47,.99,64,1,60], '#965678','#f09a8f','#bd758a',5)
-      ridge([0,29,.23,17,.35,26,.42,22,.48,35,.525,27,.592,68,.62,56,.634,59,.709,25,.76,19,.84,45,.87,39,.95,69,1,46], '#603e74','#cb7192','#965582',5)
-      ridge([0,42,.22,20,.37,35,.43,16,.507,41,.53,37,.57,42,.637,17,.66,21,.705,11,.775,9,.81,20,.89,46,.94,32,1,39], '#3c2c5b','#855183','#613d73',4)
-      ridge([0,18,.21,30,.34,14,.46,24,.56,14,.59,19,.64,8,.7,3,.76,4,.81,9,.84,6,.9,19,1,27], '#2a224c','#503563','#412d5e',2,5)
-    } else {
-      ridge([0,37,.12,23,.2,-8,.28,-30,.37,-21,.48,6,.55,-4,.62,-18,.7,-28,.78,-32,.88,-8,.96,2,1,7], '#201d40','#403061','#322651',3,10)
-      ridge([0,8,.14,-11,.23,-41,.32,-45,.42,-20,.49,-11,.61,-29,.705,-44,.785,-43,.9,-30,.94,-12,1,-6], '#12142e','#201d42','#201c3e',2,21)
-      ridge([0,-20,.15,-39,.24,-62,.34,-59,.45,-41,.6,-54,.71,-62,.81,-56,.91,-43,1,-32], '#090d20','#10142d','#10132a',3,39)
-    }
-  })
-}
-
-// One sunrise and one sunset every five minutes. The sun follows the sky,
-// independent of the much faster bobbing of the camera and waterline.
-const daySeconds = 300
-function sunPosition(w, level, radius, rise, t) {
-  const phase = (t + 34) % daySeconds
-  const angle = tau * phase / daySeconds
-  const lift = 1 - ((1 - Math.cos(angle)) / 2) ** 1.5
-  const reach = Math.min(w * .33, w / 2 - radius - 32)
-  const sunX = w / 2 + reach * Math.sin(angle)
-  const sunY = level + radius + 16 - (radius + 16 + rise) * lift
-  const daylight = smooth((lift - .08) / .84)
-  // Let the lettering change banks as the sun crosses the middle.
-  const half = daySeconds / 2
-  const side = phase < half ? 1 : -1
-  const handoff = Math.min(phase % half, half - phase % half)
-  return { sunX, sunY, radius, daylight, side, handoff }
-}
-
-function scenery(w, h, t) {
-  const portrait = w / h < 1.15
-  const level = h * (portrait ? .70 : .678)
-  const horizon = level + Math.sin(t * .16) * 13
-  return { portrait, horizon, ...sunPosition(w, level, portrait ? 110 : 122, 226, t) }
-}
-
 // Make room in the sky for the moving type without drawing a panel.
 function clearing(layout, x, y, extra = 0) {
   const dx = Math.max(layout.x - x - extra, x - layout.x - layout.width * layout.zoom)
@@ -116,9 +23,9 @@ function sky(c, w, h, t, cache, scene, layout) {
   cache.glow ??= layer(radius * 2, radius * 2, g => {
     halo(g, radius, radius, radius, '#ff6b7766')
     halo(g, radius, radius - 70, 225, '#ff94446b')
-  })
+  }, .5)
   c.globalAlpha = .15 + .85 * daylight
-  c.drawImage(cache.glow, sunX - radius, Math.min(sunY + 46, horizon) - radius)
+  c.drawImage(cache.glow, sunX - radius, Math.min(sunY + 46, horizon) - radius, radius * 2, radius * 2)
   c.globalAlpha = .34 * (1 - daylight)
   c.fillStyle = '#090e29'
   c.fillRect(0, 0, w, horizon)
@@ -173,46 +80,17 @@ function sunset(c, w, t, { sunX, sunY, radius, horizon }, layout) {
 }
 
 function lake(c, w, h, t, cache, { horizon, sunX, daylight }) {
-  const rand = randomSeed(264)
   c.imageSmoothingEnabled = false
-  // Nearer trees move farther across the horizon than the distant mountains.
-  const mountains = cache.mountains ??= landscape(w + 52, false)
-  const forest = cache.forest ??= landscape(w + 112, true)
+  const mountains = cache.mountains ??= renderer.landscape(w + 52, false)
+  const forest = cache.forest ??= renderer.landscape(w + 112, true)
   c.drawImage(mountains, Math.sin(t * .13) * 24 - 26, horizon - mountains.height * 2.6, w + 52, mountains.height * 2.6)
   c.fillStyle = '#392450'
   c.fillRect(0, horizon, w, h - horizon)
-  for (let i = 0; i < w * .55; i++) {
-    const yy = Math.floor(rand() * 57) * 2.5
-    const x = rand() * w + 12 * Math.sin(t * 1.44 + i)
-    const flare = Math.abs(x - sunX) < (yy * .39 + 30 + rand() * 38) * daylight
-    const bright = rand() < .45
-    c.fillStyle = flare ? (bright ? '#ff9987' : '#bb527d') : (bright ? '#694275' : '#4d336c')
-    c.fillRect(x, horizon + yy, 5 + Math.floor(rand() * 28), 2)
-  }
+  const ripples = renderer.lake(cache, w, t, sunX, daylight)
+  c.drawImage(ripples, 0, horizon, w, ripples.height * 2)
   c.drawImage(forest, Math.sin(t * .13) * 54 - 56, horizon - 130, w + 112, forest.height * 2.6)
   c.fillStyle = '#090d20'
   c.fillRect(0, horizon + 254, w, h)
-}
-
-function taskLayout(w, h, t, scene) {
-  const { side, portrait, horizon, radius, sunX, daylight } = scene
-  let zoom = portrait ? Math.min(w / 700, h / 980, 1.27) : 1
-  const width = portrait ? 596 : Math.min(w * .458, 821)
-  const pad = portrait ? (w - width * zoom) * .5 : w * .079
-  const sweep = Math.sin(.254 * t + .42) * (portrait ? pad * .52 : w * .031)
-  // Give the sun room at noon, when it passes between the two text positions.
-  const edge = !portrait && daylight > .5 ? Math.max(sunX, w - sunX) - radius - 26 : w
-  zoom = Math.min(zoom, (edge - w * .045) / width)
-  const x = side === 1 ? Math.min(pad + sweep, edge - width * zoom)
-    : Math.max(w - pad - width * zoom + sweep, w - edge)
-  // Keep the lowest line above the sun in portrait, or above the highest
-  // peak on the occupied side of the landscape.
-  const minY = portrait ? 36 + (h - 1020) * .17 : 36 + (h - 810) * .22
-  const maxY = portrait
-    ? Math.min(horizon - 2 * radius - 128 - 276 * zoom, minY + 48 + (h - 1020) * .185)
-    : horizon - (side === 1 ? 462 : 486)
-  const top = minY + (maxY - minY) * (.5 + .5 * Math.sin(t * .372 + 1))
-  return { x, top, zoom, width }
 }
 
 function tasks(c, t, scene, data, layout) {
@@ -370,11 +248,21 @@ function charts(c, w, h, t, data) {
 }
 
 function summit({ c, w, h, data, t, cache }) {
-  const scene = scenery(w, h, t)
-  const layout = taskLayout(w, h, t, scene)
-  sky(c, w, h, t, cache, scene, layout)
-  sunset(c, w, t, scene, layout)
-  lake(c, w, h, t, cache, scene)
+  const { view: scene, layout } = renderer.compose(w, h, t, false)
+  // One pixel per two-unit star or sun stripe. Keep text and charts at
+  // display resolution, and reuse the landscape on a paused HUD update.
+  const stage = cache.classic ??= layer(w, h, () => {}, .5)
+  if (cache.classicTime !== t) {
+    const ctx = stage.getContext('2d')
+    ctx.save()
+    sky(ctx, w, h, t, cache, scene, layout)
+    sunset(ctx, w, t, scene, layout)
+    lake(ctx, w, h, t, cache, scene)
+    ctx.restore()
+    cache.classicTime = t
+  }
+  c.imageSmoothingEnabled = false
+  c.drawImage(stage, 0, 0, w, h)
   tasks(c, t, scene, data, layout)
   charts(c, w, h, t, data)
 }
