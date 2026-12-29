@@ -9,6 +9,8 @@ on:
       - docs/agent-prompt.txt
       - scripts/site.cjs
       - site/**
+      - src/blood.js
+      - src/renderer.js
       - src/demo.js
       - src/flight.js
       - src/graphics.js

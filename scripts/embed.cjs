@@ -12,7 +12,8 @@ function page() {
   const scripts = [...html.matchAll(/<script src="([\w.]+)"><\/script>/g)].map(match => read(match[1])).join('\n;\n')
   const styles = read('summit.css')
   return html.replace(/  <script src=.*\n/g, '')
-    .replace("script-src 'self'; style-src 'self'", 'script-src ' + hash(scripts) + '; style-src ' + hash(styles))
+    .replace("script-src 'self'", 'script-src ' + hash(scripts))
+    .replace("style-src 'self'", 'style-src ' + hash(styles))
     .replace('<link rel="stylesheet" href="summit.css">', () => '<style>' + styles + '</style>')
     .replace('</body>', () => '<script>' + scripts + '</script>\n</body>')
 }

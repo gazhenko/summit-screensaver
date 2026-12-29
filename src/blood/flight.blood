@@ -1,0 +1,255 @@
+namespace summit
+
+@derive(Copy)
+priv struct View {
+    eye: Eye
+    cols: u32
+    rows: u32
+    horizon: f64
+    focal: f64
+}
+
+@derive(Copy)
+priv struct Step {
+    d: f64 = 0.0
+    scale: f64 = 0.0
+    line: u32 = 0
+    color: u32 = 0
+}
+
+// All columns sample the same distances. Compute the projection and waterline
+// once per distance, then walk each ray near to far, filling only new spans.
+priv fn terrain(world: World, view: View, mut pixels: [u32], mut depth: [f32],
+                mut mirror: [u32], mut reflected: [f32]) {
+    let eye = view.eye
+    let steps: [Step; 192] = [Step {}; 192]
+    let count: u32 = 0
+    let d: f64 = 3.0
+    while d < 320.0 {
+        let scale = view.focal / d
+        let line = (view.horizon + eye.y * scale + 0.5).to_u32()
+        steps[count] = Step { d, scale, line, color: d.to_u32() * 32 }
+        count += 1
+        d += 0.67 + d * 0.009
+    }
+    for x in 0..view.cols {
+        let u = (x.to_f64() - view.cols.to_f64() * 0.5) / view.focal
+        let dx = eye.sin + u * eye.cos
+        let dz = eye.cos - u * eye.sin
+        let edge = view.rows
+        let waterline = view.rows
+        for j in 0..count {
+            let step = steps[j]
+            let col = eye.x + step.d * dx + 256.0
+            if col < 0.0 || col >= 512.0 { break }
+            let z = (eye.z + step.d * dz).floor().to_i32().to_u32() & 1023
+            let cell = world.map[z * WIDTH + col.to_u32()]
+            if cell == 0 { continue }
+            let height = ((cell >> 3).to_f32() / 3.0).to_f64()
+            let top = (view.horizon + (eye.y - height) * step.scale + 0.5).to_u32()
+            let index = step.color + (cell & 7).to_u32()
+            if top < edge {
+                let end = std.num.min(step.line, edge)
+                let color = world.colors[index]
+                for y in top..end {
+                    let p = y * view.cols + x
+                    pixels[p] = color
+                    depth[p] = step.d.to_f32()
+                }
+                edge = top
+            }
+            if step.line < waterline {
+                let bottom = (view.horizon + (eye.y + height) * step.scale + 0.5).to_u32()
+                let end = std.num.min(waterline, bottom)
+                let color = world.colors[index + 16]
+                for y in step.line..end {
+                    let p = y * view.cols + x
+                    mirror[p] = color
+                    reflected[p] = step.d.to_f32()
+                }
+                waterline = step.line
+            }
+        }
+    }
+}
+
+// Rows are indexed when the world is built. Only visit the visible stretch
+// of forest, accounting for the sub-metre scatter on either side of a row.
+// As the scan passes above the top edge, p wraps to a large unsigned index.
+// Both views check the raster bounds before reading or writing any pixel.
+@overflow(wrap)
+priv fn forest(world: World, view: View, mut pixels: [u32], mut depth: [f32],
+               mut mirror: [u32], mut reflected: [f32]) {
+    let eye = view.eye
+    let mid = view.cols.to_f64() * 0.5
+    let rows = view.rows.to_f64()
+    let origin = eye.z.floor().to_i64()
+    for offset in -25i64..=312 {
+        let row = (origin + offset).to_u32() & 1023
+        let shift = (origin + offset).to_f64() - row.to_f64() - eye.z
+        for i in world.rows[row]..world.rows[row + 1] {
+            let tree = world.trees[i]
+            let dz = tree.z + shift
+            if dz < -24.0 || dz > 310.0 { continue }
+            let dx = tree.x - eye.x
+            let d = eye.cos * dz + eye.sin * dx
+            if d <= 2.0 || d >= 188.0 + tree.size * 6.0 { continue }
+            let scale = view.focal / d
+            let x = mid + (dx * eye.cos - dz * eye.sin) * scale
+            let height = tree.size * scale
+            if x < -height * 0.25 || x >= mid * 2.0 + height * 0.25 { continue }
+            let line = view.horizon + eye.y * scale
+            let base = line - tree.y * scale
+            if base - height >= rows { continue }
+            let root = line + tree.y * scale
+            let x0 = (x - height * 0.25).ceil().to_u32()
+            let x1 = std.num.min(view.cols, (x + height * 0.25).ceil().to_u32())
+            if x0 >= x1 { continue }
+            let step = 64.0 / height
+            let color = d.to_u32() * 32
+            let first = ((base - rows).floor() + 1.0).to_u32()
+            let last = height.min(base.max(rows - root)).ceil().to_u32()
+            let trunk = base.floor().to_i32()
+            let reflection = root.floor().to_u32()
+            for sx in x0..x1 {
+                let tx = ((sx.to_f64() - x) * step + 16.0).to_u32()
+                let column = tree.texture + tx * COLUMN_BYTES
+                let start = std.num.max(first, (world.pines[column + 64].to_f64() * (height / 64.0)).ceil().to_u32())
+                let stop = std.num.min(last, (world.pines[column + 65].to_f64() * (height / 64.0)).ceil().to_u32())
+                let p = (trunk.to_u32() - start) * view.cols + sx
+                let q = (reflection + start) * view.cols + sx
+                let size = view.rows * view.cols
+                for k in start..stop {
+                    let image_y = 63 - (k.to_f64() * step).to_u32()
+                    let ink = world.pines[column + image_y].to_u32()
+                    if ink != 0 {
+                        if p < size && depth[p].to_f64() > d {
+                            pixels[p] = world.colors[color + ink]
+                            depth[p] = d.to_f32()
+                        }
+                        if q < size && reflected[q].to_f64() > d {
+                            mirror[q] = world.colors[color + ink + 16]
+                            reflected[q] = d.to_f32()
+                        }
+                    }
+                    p -= view.cols
+                    q += view.cols
+                }
+            }
+        }
+    }
+}
+
+priv fn voxel(view: View, mut buffer: [u32], mut depths: [f32], left: u32, right: u32,
+              d: f64, scale: f64, y: f64, color: u32) {
+    let center = view.horizon + (view.eye.y + y) * scale
+    let start = (center - scale * 0.46 + 0.5).to_u32()
+    let end = std.num.min(view.rows, (center + scale * 0.46 + 0.5).to_u32())
+    for row in start..end {
+        for x in left..right {
+            let p = row * view.cols + x
+            if depths[p].to_f64() < d { continue }
+            buffer[p] = color
+            depths[p] = d.to_f32()
+        }
+    }
+}
+
+priv fn lodges(world: World, view: View, mut pixels: [u32], mut depth: [f32],
+               mut mirror: [u32], mut reflected: [f32]) {
+    let eye = view.eye
+    let mid = view.cols.to_f64() * 0.5
+    for n in 0..CABINS.len() {
+        let z = CABINS[n].to_f64() - eye.z
+        let dz = z - ((z + 128.0) / 1024.0).floor() * 1024.0
+        let dx = world.cabins[n] - eye.x
+        let distance = eye.cos * dz + eye.sin * dx
+        if distance < 2.0 || distance > 260.0 { continue }
+        if (dx * eye.cos - dz * eye.sin).abs() > (distance + 6.0) * mid / view.focal + 6.0 { continue }
+        let haze = smooth(distance / 275.0) * 0.84
+        for block in world.blocks {
+            let d = distance + eye.cos * block.z + eye.sin * block.x
+            if d <= 1.0 { continue }
+            let scale = view.focal / d
+            let x = mid + ((dx + block.x) * eye.cos - (dz + block.z) * eye.sin) * scale
+            let left = (x - scale * 0.39 + 0.5).to_u32()
+            let right = std.num.min(view.cols, (x + scale * 0.39 + 0.5).to_u32())
+            if left >= right { continue }
+            voxel(view, mut pixels, mut depth, left, right, d, scale, -block.y, blend(block.color, 0x755386, haze))
+            voxel(view, mut mirror, mut reflected, left, right, d, scale, block.y,
+                  blend(block.color, 0x623870, 0.26 + haze * 0.72))
+        }
+    }
+}
+
+// The reflection ripples in horizontal strips. Advance the periodic wave
+// pattern with an integer counter instead of a floating remainder per pixel.
+priv fn water(view: View, t: f64, sun: f64, daylight: f64, mut pixels: [u32], mirror: [u32]) {
+    let eye = view.eye
+    for row in view.horizon.ceil().to_u32()..view.rows {
+        let y = row.to_f64()
+        let v = (y - view.horizon) / (view.rows.to_f64() - view.horizon)
+        let z = eye.z + eye.y * view.focal / (y - view.horizon).max(1.0)
+        let drift = (z * 0.9 + t).sin() + (z * 0.51 - t * 0.57).sin()
+        let offset = (drift * (1.3 + v * 3.0) + 0.5).floor().to_i32()
+        let src = y + (drift * (1.0 + v) + 0.5).floor()
+        let source = std.num.min(view.rows - 1, src.to_u32()) * view.cols
+        let shade = blend(0xbc678d, 0x242053, v.sqrt(), (66.0 + 189.0 * smooth(v / 0.46)).to_u32())
+        let ripple = blend(0xd3819a, 0x433369, v.sqrt())
+        let band = (y * 2.33 + t * 1.17).sin() * 0.48 + (y * 1.17 - t * 0.86).sin() * 0.52
+        let spread = (0.35 + band).max(0.0) * daylight * (15.0 + v * 47.0)
+        let center = sun + (y * 0.57 + t * 0.75).sin() * (6.0 + v * 26.0) + drift * 4.0
+        let light = blend(0xffcb93, 0xc15283, (1.08 - band * 0.76 + v * 0.26).min(1.0).max(0.0))
+        let start = (y * 0.37 - t * 0.8).sin() * 16.0 + eye.x * 1.4 + y * 199.0
+        let phase = start.to_u32() % 137
+        let width = if band > 0.39 { ((6.0 + 20.0 * v) * band - (start - start.floor())).ceil().to_u32() } else { 0 }
+        for x in 0..view.cols {
+            let p = row * view.cols + x
+            if pixels[p] == 0 {
+                let sx = std.num.clamp(x.to_i32() + offset, 0, view.cols.to_i32() - 1)
+                let reflection = mirror[source + sx.to_u32()]
+                if (x.to_f64() - center).abs() < spread {
+                    pixels[p] = light
+                } else if phase < width {
+                    pixels[p] = if reflection != 0 { 0xff6e3655 } else { ripple }
+                } else {
+                    pixels[p] = if reflection != 0 { reflection } else { shade }
+                }
+            }
+            phase += 1
+            if phase == 137 { phase = 0 }
+        }
+    }
+}
+
+@export("summit_flight")
+pub fn draw(id: u64, cols: u32, rows: u32, t: f64, horizon: f64, sun: f64, daylight: f64,
+            mut pixels: [u32], mut depth: [f32], mut mirror: [u32], mut reflected: [f32]) {
+    let .Some(world) = std.hot.try_box_take<World>(id) else { return }
+    let focal = (rows.to_f64() * 0.9).min(cols.to_f64() * 0.82)
+    let view = View { eye: camera(t), cols, rows, horizon, focal }
+    for p in mut pixels { p = 0 }
+    for p in mut mirror { p = 0 }
+    for d in mut depth { d = std.f32.INFINITY }
+    for d in mut reflected { d = std.f32.INFINITY }
+    terrain(world, view, mut pixels, mut depth, mut mirror, mut reflected)
+    forest(world, view, mut pixels, mut depth, mut mirror, mut reflected)
+    lodges(world, view, mut pixels, mut depth, mut mirror, mut reflected)
+    water(view, t, sun, daylight, mut pixels, mirror)
+    assert std.hot.try_box_put(id, move world).is_none()
+}
+
+test "one world renders multiple frames with a moving shoreline" {
+    let id = create_valley()
+    assert id != 0
+    let pixels = Vec.filled<u32>(160 * 90, 0)
+    let mirror = Vec.filled<u32>(160 * 90, 0)
+    let depth = Vec.filled<f32>(160 * 90, 0.0)
+    let reflected = Vec.filled<f32>(160 * 90, 0.0)
+    for i in 0..2 {
+        draw(id, 160, 90, i.to_f64(), 50.0, 112.0, 1.0, mut pixels, mut depth, mut mirror, mut reflected)
+        assert pixels[0] == 0
+        assert pixels[14399] != 0
+    }
+    assert std.hot.try_box_drop<World>(id)
+}

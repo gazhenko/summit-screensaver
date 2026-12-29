@@ -93,10 +93,10 @@ function layer(width, height, paint, scale = 1) {
   return node
 }
 
-// Rasterize broad gradients once. Repainting several full-resolution glows
-// at every tick was particularly expensive on software Wayland compositors.
+// The sky varies only along y. Stretch a single cached column across the
+// stage, even on ultrawide displays.
 function backdrop(c, cache, w, h, paint) {
-  cache.background ??= layer(w, h, paint)
+  cache.background ??= layer(1, h, paint)
   c.drawImage(cache.background, 0, 0, w, h)
 }
 

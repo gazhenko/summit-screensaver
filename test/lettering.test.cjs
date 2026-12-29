@@ -56,7 +56,8 @@ test('every desktop name fits the original footprint, including glints and the t
       save() {}, restore() {},
       scale(x, y) { sx = x; sy = y },
       createLinearGradient() { return { addColorStop() {} } },
-      fillRect(x, y, w, h) {
+      beginPath() {}, fill() {},
+      rect(x, y, w, h) {
         right = Math.max(right, (x + w) * sx)
         assert.ok((y + h) * sy < 95, name + ' overlaps the first task')
       }

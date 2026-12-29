@@ -145,16 +145,21 @@ function logoType(c, t, handoff, wordmark = omarchyMark) {
   ivory.addColorStop(0, '#fffef4')
   ivory.addColorStop(.66, '#fff1d9')
   ivory.addColorStop(1, '#f9c9a7')
-  for (const { x, y, glint } of pixels) {
-    const distance = Math.abs(x - y * .36 - sweep)
-    const top = y + lift[x]
-    c.fillStyle = distance < .76 ? '#ffffff' : ivory
-    // Overlap adjacent cells slightly to avoid seams at fractional scales.
-    c.fillRect(x, top, 1.045, 1.065)
-    if (glint && distance < 3.8) {
-      c.fillRect(x - .9, top + .34, 2.7, .23)
-      c.fillRect(x + .28, top - 1, .24, 3)
+  // A single fill per ink avoids setting a gradient for hundreds of cells.
+  for (const highlight of [false, true]) {
+    c.fillStyle = highlight ? '#ffffff' : ivory
+    c.beginPath()
+    for (const { x, y, glint } of pixels) {
+      const distance = Math.abs(x - y * .36 - sweep)
+      if ((distance < .76) !== highlight) continue
+      const top = y + lift[x]
+      c.rect(x, top, 1.045, 1.065)
+      if (glint && distance < 3.8) {
+        c.rect(x - .9, top + .34, 2.7, .23)
+        c.rect(x + .28, top - 1, .24, 3)
+      }
     }
+    c.fill()
   }
   c.restore()
 }

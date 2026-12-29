@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.4.0 · 2026-12-28
+
+- Flight and Classic now use a local renderer written in Blood and compiled to WebAssembly. It ships with Summit and the browser demo.
+- Flight skips empty parts of the forest and reuses its drawing buffers. Classic draws the landscape on a pixel grid while keeping text and charts at display resolution.
+- Both scenes draw the animated lettering in two passes. Changing the privacy setting in the paused demo reuses the current landscape.
+
 ## 1.3.0 · 2026-12-27
 
 - Flight and Classic now read the Linux distribution at startup. Arch shows **ARCH**, CachyOS shows **CACHYOS**, Red Hat Enterprise Linux shows **REDHAT** and Ubuntu shows **UBUNTU**. Omarchy keeps its original artwork.

@@ -14,7 +14,7 @@ trap 'rm -rf -- "$package"' EXIT
 target="$package/Summit"
 mkdir -p "$target/build"
 cp -p deploy LICENSE VERSION "$target"
-cp -p "build/$view" build/{launch,run.cjs,feed.cjs,xe.cjs,index.html,activity.sql,activity.js,demo.js,graphics.js,lettering.js,summit.js,flight.js,summit.css,player.js} "$target/build"
+cp -p "build/$view" build/{launch,run.cjs,feed.cjs,xe.cjs,index.html,activity.sql,activity.js,demo.js,graphics.js,lettering.js,blood.js,renderer.js,summit.js,flight.js,summit.css,player.js} "$target/build"
 if [[ "$view" == fullscreen ]]; then
   # Let other distros rebuild just the Qt host against their local libraries.
   cp src/overlay.cpp "$target/"

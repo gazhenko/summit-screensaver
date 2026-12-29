@@ -2,9 +2,9 @@ CXX ?= g++
 CXXFLAGS ?= -O2 -Wall -Wextra
 OMARCHY ?= $(if $(wildcard /usr/bin/omarchy-launch-screensaver),1,0)
 VIEW = $(if $(filter 1,$(OMARCHY)),overlay,fullscreen)
-ASSETS = launch run.cjs feed.cjs xe.cjs activity.js activity.sql demo.js index.html player.js graphics.js lettering.js summit.js flight.js summit.css
+ASSETS = launch run.cjs feed.cjs xe.cjs activity.js activity.sql demo.js index.html player.js graphics.js lettering.js blood.js renderer.js summit.js flight.js summit.css
 
-.PHONY: all install uninstall check test clean
+.PHONY: all install uninstall check test clean blood benchmark
 all: build/$(VIEW) $(addprefix build/,$(ASSETS))
 
 build:
@@ -16,6 +16,15 @@ build/overlay build/fullscreen: src/overlay.cpp | build
 
 build/%: src/% | build
 	cp -p $< $@
+
+BLOOD ?= $(or $(wildcard $(CURDIR)/build/tools/blood-0.0.26/blood),blood)
+
+blood:
+	cd src/blood && "$(BLOOD)" test && "$(BLOOD)" check && "$(BLOOD)" lint
+	BLOOD="$(BLOOD)" node scripts/blood.cjs
+
+benchmark:
+	node scripts/benchmark.cjs
 
 test:
 	node --test

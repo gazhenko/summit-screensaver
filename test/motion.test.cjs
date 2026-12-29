@@ -4,27 +4,32 @@ const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
 const vm = require('node:vm')
 
-const scene = vm.createContext({})
-for (const file of ['graphics', 'lettering', 'demo', 'summit']) {
+const scene = vm.createContext({ atob })
+for (const file of ['graphics', 'lettering', 'demo', 'blood', 'renderer', 'summit']) {
   vm.runInContext(readFileSync(join(__dirname, '../src', file + '.js'), 'utf8'), scene)
 }
+
+const { compose } = vm.runInContext('renderer', scene)
 
 test('the original Omarchy blocks ripple in place and fade at the sky handoff', () => {
   function draw(time, handoff) {
     let sx, sy
     const cells = []
+    let fills = 0
     const c = {
       save() {}, restore() {},
       scale(x, y) { sx = x; sy = y },
       createLinearGradient() { return { addColorStop() {} } },
-      fillRect(x, y, w, h) {
+      beginPath() {}, fill() { fills++ },
+      rect(x, y, w, h) {
         assert.ok((x + w) * sx < 367, 'clear of the agent count')
         assert.ok((y + h) * sy < 95, 'clear of the first task')
         if (w >= 1 && h >= 1) cells.push({ x, y, alpha: this.globalAlpha })
       }
     }
     scene.logoType(c, time, handoff)
-    return cells
+    assert.equal(fills, 2)
+    return cells.sort((a, b) => Math.round(a.y) - Math.round(b.y) || a.x - b.x)
   }
   const a = draw(2, 1)
   // Preserve the lower half blocks at the top of M and the descender of R.
@@ -64,8 +69,7 @@ test('moving labels clear the sun and all three traces stay on screen throughout
     const { w, h } = scene.summitViewport(width, height)
     const positions = []
     for (let t = 0; t < 300; t += .25) {
-      const view = scene.scenery(w, h, t)
-      const pos = scene.taskLayout(w, h, t, view)
+      const { view, layout: pos } = compose(w, h, t, false)
       const right = pos.x + pos.width * pos.zoom
       const bottom = pos.top + 273 * pos.zoom
       assert.ok(pos.x >= 0 && pos.top > 12 && right <= w)
