@@ -88,7 +88,8 @@ function layer(width, height, paint, scale = 1) {
   node.width = Math.ceil(width * scale)
   node.height = Math.ceil(height * scale)
   const c = node.getContext('2d')
-  c.scale(scale, scale)
+  // Cover the rounded dimensions so an edge cannot retain the previous frame.
+  c.scale(node.width / width, node.height / height)
   paint(c)
   return node
 }
