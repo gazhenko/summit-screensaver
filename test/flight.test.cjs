@@ -1,4 +1,4 @@
-const { test } = require('node:test')
+const { before, test } = require('node:test')
 const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
@@ -29,6 +29,7 @@ class ImageData {
 
 const { renderer, flight, summitViewport, summit } = compileFunction(
   sources + '\nreturn { renderer, flight, summitViewport, summit }', ['document', 'ImageData'])({ createElement: canvas }, ImageData)
+before(() => renderer.ready)
 
 test('the camera glides continuously through the route seam and stays above the lake', () => {
   let previous = flight.camera(0)

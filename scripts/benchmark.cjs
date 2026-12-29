@@ -66,8 +66,9 @@ function compare(players) {
 const dir = mkdtempSync(join(tmpdir(), 'summit-benchmark-'))
 try {
   const page = join(dir, 'bench.html')
-  const renderers = [true, false].map(old => '(() => {\n' + sources(old) + '\n;return (' + player + ')()\n})()')
-  writeFileSync(page, '<!doctype html><body><script>(' + compare + ')([' + renderers.join(',') + '])</script>')
+  const renderers = [true, false].map(old => '(async () => {\n' + sources(old) +
+    (old ? '' : '\n;await renderer.ready') + '\n;return (' + player + ')()\n})()')
+  writeFileSync(page, '<!doctype html><body><script>Promise.all([' + renderers.join(',') + ']).then(' + compare + ')</script>')
   const html = execFileSync(chrome, ['--headless', '--disable-gpu', '--disable-background-networking',
     '--no-first-run', '--user-data-dir=' + dir, '--dump-dom', pathToFileURL(page).href],
     { encoding: 'utf8', timeout: 180000, stdio: ['ignore', 'pipe', 'ignore'] })

@@ -63,4 +63,5 @@ function frame(now) {
 }
 addEventListener('resize', resize)
 resize()
-requestAnimationFrame(frame)
+// Accept host updates immediately, including while WebAssembly compiles.
+renderer.ready.then(() => requestAnimationFrame(frame))

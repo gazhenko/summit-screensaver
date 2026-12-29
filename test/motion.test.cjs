@@ -1,4 +1,4 @@
-const { test } = require('node:test')
+const { before, test } = require('node:test')
 const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { join } = require('node:path')
@@ -9,7 +9,8 @@ for (const file of ['graphics', 'lettering', 'demo', 'blood', 'renderer', 'summi
   vm.runInContext(readFileSync(join(__dirname, '../src', file + '.js'), 'utf8'), scene)
 }
 
-const { compose } = vm.runInContext('renderer', scene)
+const { compose, ready } = vm.runInContext('renderer', scene)
+before(() => ready)
 
 test('the original Omarchy blocks ripple in place and fade at the sky handoff', () => {
   function draw(time, handoff) {

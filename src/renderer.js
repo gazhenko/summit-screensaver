@@ -6,10 +6,14 @@ const renderer = (() => {
   const bytes = Uint8Array.fromBase64
     ? Uint8Array.fromBase64(summitBinary)
     : Uint8Array.from(atob(summitBinary), ch => ch.charCodeAt(0))
-  const api = new WebAssembly.Instance(new WebAssembly.Module(bytes)).exports
-  api.__wasm_call_ctors?.()
-  const memory = api.memory
-  const info = allocate(11 * 8)
+  // Some Qt WebEngine versions cap synchronous compilation at 4 KiB.
+  let api, memory, info
+  const ready = WebAssembly.instantiate(bytes).then(({ instance }) => {
+    api = instance.exports
+    api.__wasm_call_ctors?.()
+    memory = api.memory
+    info = allocate(11 * 8)
+  })
   let world
   let buffer = 0, capacity = 0
 
@@ -93,5 +97,5 @@ const renderer = (() => {
     upload(frame, p, true)
   }
 
-  return { camera, compose, surface, landscape, lake, valley, flight }
+  return { ready, camera, compose, surface, landscape, lake, valley, flight }
 })()
