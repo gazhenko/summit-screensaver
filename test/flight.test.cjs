@@ -12,7 +12,8 @@ function canvas() {
       const gradient = () => ({ addColorStop() {} })
       return {
         canvas: this, createLinearGradient: gradient, createRadialGradient: gradient,
-        fillRect() {}, scale() {}, translate() {}, putImageData() {}, drawImage() {},
+        fillRect() {}, translate() {}, putImageData() {}, drawImage() {},
+        scale(x, y) { this.canvas.initialScale ??= { x, y } },
         fillText() {}, setLineDash() {}, save() {}, restore() {}, beginPath() {}, fill() {}, rect() {}, clip() {}
       }
     }
@@ -127,6 +128,19 @@ test('Blood matches the Flight reference frames through dusk and the route seam'
     const hash = createHash('sha256')
     for (const key of ['pixels', 'depth', 'mirror', 'mirrorDepth']) hash.update(cache.frame[key])
     assert.equal(hash.digest('hex'), expected)
+  }
+})
+
+test('Classic fills every pixel of its rounded layer on fractional viewports', () => {
+  const c = canvas().getContext()
+  const data = { agents: [], metrics: [null, null, null] }
+  for (const [width, height] of [[2400, 882], [390, 844], [1920, 1080]]) {
+    const { w, h } = summitViewport(width, height)
+    const cache = {}
+    summit({ c, data, w, h, cache, t: 2 })
+    const stage = cache.classic
+    assert.ok(Math.abs(w * stage.initialScale.x - stage.width) < 1e-9)
+    assert.ok(Math.abs(h * stage.initialScale.y - stage.height) < 1e-9)
   }
 })
 
